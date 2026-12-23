@@ -2,6 +2,8 @@ import * as T from 'three';
 import { mergeGeometries, toCreasedNormals, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Font } from 'three/addons/loaders/FontLoader.js';
 import face from './archivo-bold.js';
+import artwork from './ns-logo.js';
+import { shade } from './shade.js';
 
 // Units are metres at full size. +Z is the front, +Y is up and Y = 0 is the
 // top of the rail, so every exported model lines up on the same track.
@@ -12,6 +14,7 @@ export const spread = (n, a, b) => n === 1 ? [(a + b) / 2] : range(n).map(i => a
 const V = a => a.isVector3 ? a : new T.Vector3(...a);
 const UP = new T.Vector3(0, 1, 0), FORE = new T.Vector3(0, 0, 1);
 const font = new Font(face);
+const LOGO = { width: 75.8 };
 const TILE = 4; // metres covered by one repeat of the weathering texture
 
 function planarUV(g) {
@@ -125,13 +128,13 @@ export class Kit {
       const merged = mergeGeometries(parts); parts.forEach(g => g.dispose());
       const count = merged.attributes.position.count;
       if (count < 65536) merged.setIndex(new T.BufferAttribute(new Uint16Array(merged.index.array), 1));
-      const material = this.materials[role]; if (!material) throw new Error('Material desconhecido: ' + role);
-      const mesh = new T.Mesh(merged, material); mesh.name = (this.current.group.name || 'Corpo') + '_' + role; mesh.userData.role = role;
+      const material = this.materials[role]; if (!material) throw new Error('Unknown material: ' + role);
+      const mesh = new T.Mesh(merged, material); mesh.name = (this.current.group.name || 'Body') + '_' + role; mesh.userData.role = role;
       this.current.group.add(mesh);
     }
     this.current.batches.clear();
   }
-  finish(name) { this.root.name = name; this.close(); return this.root; }
+  finish(name) { this.root.name = name; this.close(); shade(this.root); return this.root; }
 
   at({ p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] }, fn) {
     const saved = this.frame.clone();
@@ -275,11 +278,28 @@ export class Kit {
     const g = mergeGeometries(parts); g.scale(scale, scale, 1);
     g.translate(align === 'center' ? -width / 2 : align === 'right' ? -width : 0, -size / 2, 0);
     const z = V(out).clone().normalize(), y = V(up).clone(), xAxis = y.clone().cross(z).normalize(); y.copy(z).cross(xAxis);
-    const m = new T.Matrix4().makeBasis(xAxis, y, z).setPosition(V(p));
+    this.paint(role, g, xAxis, y, z, p); return width;
+  }
+  paint(role, g, x, y, z, p) {
     // Mirrored halves must still read left to right.
     if (this.frame.determinant() < 0) g.scale(-1, 1, 1), flipWinding(g);
-    this.add(role, g, m); return width;
+    this.add(role, g, new T.Matrix4().makeBasis(x, y, z).setPosition(V(p)));
   }
+  // The railway's logo, centred on p. `width` is the full width in metres.
+  logo(role, p, width, { out = [1, 0, 0], word = true } = {}) {
+    const u = width / LOGO.width, high = word ? 20.05 : 13.4, parts = [...artwork.mark, ...(word ? artwork.word : [])].map(([outer, ...holes]) => { const v = list => list.map(([a, b]) => new T.Vector2(a, -b)), s = new T.Shape(v(outer)); s.holes = holes.map(h => new T.Path(v(h))); return new T.ShapeGeometry(s, 1); });
+    const g = mergeGeometries(parts); g.translate(-LOGO.width / 2, high / 2, 0); g.scale(u, u, 1);
+    const z = V(out).clone().normalize(), x = UP.clone().cross(z).normalize(); this.paint(role, g, x, z.clone().cross(x), z, p);
+  }
+  // Domed hexagon heads, cheap enough to use by the hundred.
+  studs(role, points, out, r = .012) {
+    const z = V(out).clone().normalize(), x = (Math.abs(z.y) > .9 ? FORE : UP).clone().cross(z).normalize(), y = z.clone().cross(x), position = [], normal = [], index = [];
+    for (const p of points) { const o = V(p), b = position.length / 3; for (const [q, l] of [[1, 0], [.8, .75]]) for (let i = 0; i < 6; i++) { const a = i * 1.0472, d = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(y, Math.sin(a)), v = o.clone().addScaledVector(d, r * q).addScaledVector(z, r * l); position.push(v.x, v.y, v.z); d.addScaledVector(z, l ? 1.4 : .2).normalize(); normal.push(d.x, d.y, d.z); }
+      for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; index.push(b + i, b + j, b + 6 + j, b + i, b + 6 + j, b + 6 + i); } index.push(b + 6, b + 7, b + 8, b + 6, b + 8, b + 9, b + 6, b + 9, b + 10, b + 6, b + 10, b + 11); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3)); g.setIndex(index); this.add(role, g);
+  }
+  // Row of studs from a to b, about `gap` apart.
+  rivets(role, a, b, out, { gap = .16, r = .009 } = {}) { const A = V(a), B = V(b), n = Math.max(2, Math.round(A.distanceTo(B) / gap) + 1); this.studs(role, range(n).map(i => A.clone().lerp(B, i / (n - 1))), out, r); }
 }
 
 export const track = { gauge: 1.435, railHead: .073 };

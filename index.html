@@ -1,65 +1,67 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NS Trains, catálogo 3D da Norfolk Southern</title>
-  <meta name="description" content="Locomotivas e vagões da Norfolk Southern em 3D, com ficha técnica e exportação de imagem e de arquivos 3D.">
+  <title>NS Trains, a 3D catalog of Norfolk Southern equipment</title>
+  <meta name="description" content="Norfolk Southern locomotives and railcars in 3D, with spec sheets and image and 3D file export.">
   <meta name="theme-color" content="#fafafa">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('ns-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { document.documentElement.dataset.theme = 'light'; }</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0c0c'/%3E%3Cpath d='M7 9h18M7 14h18M7 19h18M7 24h18' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <a class="skip" href="#catalogo">Ir para o catálogo</a>
+  <a class="skip" href="#catalog">Skip to the catalog</a>
   <header class="top">
-    <h1><a href="./">NS Trains</a></h1>
-    <p>Locomotivas e vagões da Norfolk Southern em 3D</p>
-    <a class="pill ghost" href="#catalogo">Ver catálogo</a>
+    <h1><a href="./"><span class="logo" role="img" aria-label="Norfolk Southern"></span><span>Trains</span></a></h1>
+    <p>Locomotives and railcars in 3D</p>
+    <button type="button" class="round" id="theme" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="moon" d="M16.5 11.8A7 7 0 0 1 8.2 3.5a7 7 0 1 0 8.3 8.3z"/><path class="sun" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M4.2 15.8l1.200-1.2M14.6 5.4l1.200-1.2"/></svg></button>
+    <a class="pill ghost" href="#catalog"><span>Browse catalog</span><span class="short">Catalog</span></a>
   </header>
   <main>
-    <section class="bench" id="visualizador" aria-label="Visualizador">
+    <section class="bench" id="viewer" aria-label="Viewer">
       <div class="stage" id="stage">
-        <canvas id="canvas" tabindex="0" role="img" aria-label="Modelo 3D"></canvas>
+        <canvas id="canvas" tabindex="0" role="img" aria-label="3D model"></canvas>
         <div class="crop" id="crop" hidden></div>
         <div class="stage-head">
           <div><h2 id="title"></h2><p id="subtitle"></p></div>
           <div class="stepper">
-            <button type="button" id="prev" aria-label="Modelo anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
-            <button type="button" id="next" aria-label="Próximo modelo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
+            <button type="button" id="prev" aria-label="Previous model"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
+            <button type="button" id="next" aria-label="Next model"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
           </div>
         </div>
         <p class="status" id="status" role="status"></p>
         <div class="stage-foot">
-          <div class="seg" role="group" aria-label="Acabamento" id="finish"><button type="button" data-v="ns">Pintura</button><button type="button" data-v="clay">Branco MTR</button></div>
-          <label class="check"><input type="checkbox" id="track" checked><span>Trilho</span></label>
-          <div class="zoom"><button type="button" id="out" aria-label="Afastar">−</button><button type="button" id="fit">Ajustar</button><button type="button" id="in" aria-label="Aproximar">+</button></div>
+          <div class="seg" role="group" aria-label="Finish" id="finish"><button type="button" data-v="ns">Livery</button><button type="button" data-v="clay">MTR white</button></div>
+          <label class="check"><input type="checkbox" id="track" checked><span>Track</span></label>
+          <div class="zoom"><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="fit">Fit</button><button type="button" id="in" aria-label="Zoom in">+</button></div>
         </div>
       </div>
       <div class="panel">
-        <div class="seg wide" role="tablist" aria-label="Painel" id="tabs">
-          <button type="button" role="tab" id="tab-sheet" aria-controls="sheet" data-v="sheet">Ficha</button><button type="button" role="tab" id="tab-export" aria-controls="export" data-v="export">Exportar</button>
+        <div class="seg wide" role="tablist" aria-label="Panel" id="tabs">
+          <button type="button" role="tab" id="tab-sheet" aria-controls="sheet" data-v="sheet">Specs</button><button type="button" role="tab" id="tab-export" aria-controls="export" data-v="export">Export</button>
         </div>
         <div id="sheet" role="tabpanel" aria-labelledby="tab-sheet" class="pane"></div>
         <div id="export" role="tabpanel" aria-labelledby="tab-export" class="pane" hidden>
-          <fieldset><legend>Ângulo</legend><div class="angles" id="angles"></div>
-            <label class="slide"><span>Giro</span><input type="range" id="turn" min="-180" max="180" step="1"><output id="turn-out"></output></label>
-            <label class="slide"><span>Altura</span><input type="range" id="tilt" min="-12" max="90" step="1"><output id="tilt-out"></output></label>
-            <div class="seg wide" role="group" aria-label="Lente" id="lens"><button type="button" data-v="persp">Perspectiva</button><button type="button" data-v="flat">Plana</button></div>
+          <fieldset><legend>Angle</legend><div class="angles" id="angles"></div>
+            <label class="slide"><span>Turn</span><input type="range" id="turn" min="-180" max="180" step="1"><output id="turn-out"></output></label>
+            <label class="slide"><span>Tilt</span><input type="range" id="tilt" min="-12" max="90" step="1"><output id="tilt-out"></output></label>
+            <div class="seg wide" role="group" aria-label="Lens" id="lens"><button type="button" data-v="persp">Perspective</button><button type="button" data-v="flat">Flat</button></div>
           </fieldset>
-          <fieldset><legend>Fundo</legend><div class="swatches" id="backgrounds"></div><label class="check"><input type="checkbox" id="shadow" checked><span>Sombra no chão</span></label></fieldset>
-          <fieldset><legend>Formato</legend><div class="chips" id="formats"></div><div class="seg wide" role="group" aria-label="Lado maior da imagem" id="sizes"><button type="button" data-v="1920">1920 px</button><button type="button" data-v="3840">3840 px</button><button type="button" data-v="7680">7680 px</button></div></fieldset>
-          <button type="button" class="pill solid" id="save-png">Baixar PNG</button>
-          <fieldset class="files"><legend>Arquivo 3D</legend><div class="downloads" id="downloads"></div><p class="note">Sai só o modelo, no acabamento escolhido, sem trilho. As peças vêm separadas e nomeadas.</p></fieldset>
+          <fieldset><legend>Background</legend><div class="swatches" id="backgrounds"></div><label class="check"><input type="checkbox" id="shadow" checked><span>Ground shadow</span></label></fieldset>
+          <fieldset><legend>Format</legend><div class="chips" id="formats"></div><div class="seg wide" role="group" aria-label="Longest side of the image" id="sizes"><button type="button" data-v="1920">1920 px</button><button type="button" data-v="3840">3840 px</button><button type="button" data-v="7680">7680 px</button></div></fieldset>
+          <button type="button" class="pill solid" id="save-png">Download PNG</button>
+          <fieldset class="files"><legend>3D file</legend><div class="downloads" id="downloads"></div><p class="note">Only the model, in the chosen finish, without track. Parts come separate and named.</p></fieldset>
         </div>
       </div>
     </section>
-    <section class="catalogue" id="catalogo" aria-labelledby="cat-title">
-      <div class="cat-head"><h2 id="cat-title">Catálogo</h2><p>Todos os modelos estão na mesma escala.</p></div>
-      <div class="filters"><div class="seg" role="group" aria-label="Tipo" id="kinds"><button type="button" data-v="all">Todos</button><button type="button" data-v="loco">Locomotivas</button><button type="button" data-v="car">Vagões</button></div><input type="search" id="search" placeholder="Modelo, número ou carga" aria-label="Buscar no catálogo"></div>
-      <div id="grid"></div><p id="empty" hidden>Nenhum modelo com esse nome. Tente o número da locomotiva ou a carga do vagão.</p>
+    <section class="catalogue" id="catalog" aria-labelledby="cat-title">
+      <div class="cat-head"><h2 id="cat-title">Catalog</h2><p>All models are shown at the same scale.</p></div>
+      <div class="filters"><div class="seg" role="group" aria-label="Type" id="kinds"><button type="button" data-v="all">All</button><button type="button" data-v="loco">Locomotives</button><button type="button" data-v="car">Railcars</button></div><input type="search" id="search" placeholder="Model, number or cargo" aria-label="Search the catalog"></div>
+      <div id="grid"></div><p id="empty" hidden>No model matches that. Try a locomotive number or what the car carries.</p>
     </section>
   </main>
-  <footer><p>Estudo independente, sem vínculo com a Norfolk Southern. Os modelos foram construídos a partir de medidas publicadas; detalhes de carroceria são interpretação. O símbolo ≈ marca valor aproximado ou não confirmado em fonte primária. A frota muda: os dados são de dezembro de 2026.</p></footer>
+  <footer><p>Independent study, not affiliated with Norfolk Southern. The logo is a trademark of Norfolk Southern Corporation. Models were built from published dimensions; body details are an interpretation. The ≈ sign marks a value that is approximate or not confirmed in a primary source. Fleets change: this data is from December 2026.</p></footer>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

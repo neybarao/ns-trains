@@ -4,17 +4,17 @@ import { sources } from './fleet/sources.js';
 import { angles, createViewer } from './viewer.js';
 
 const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const nf = (v, d = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }), metres = ([f, i = 0]) => (f + i / 12) * .3048, imperial = ([f, i = 0]) => `${f} pés${i ? ` ${nf(i, Number.isInteger(i) ? 0 : 1)} pol` : ''}`;
+const nf = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }), metres = ([f, i = 0]) => (f + i / 12) * .3048, imperial = ([f, i = 0]) => `${f} ft${i ? ` ${nf(i, Number.isInteger(i) ? 0 : 1)} in` : ''}`;
 const press = (box, value) => box.querySelectorAll('[data-v]').forEach(b => b.setAttribute(box.role === 'tablist' ? 'aria-selected' : 'aria-pressed', b.dataset.v === String(value)));
-const base = import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL, linked = () => { const q = new URLSearchParams(location.search); return q.get('model') ?? q.get('modelo'); };
 
 const gradient = (x, w, h) => { const g = x.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.hypot(w, h) * .6); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#f4f5f4'); g.addColorStop(1, '#dfe2e1'); return g; };
 const night = (x, w, h) => { const g = x.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.hypot(w, h) * .6); g.addColorStop(0, '#5b6063'); g.addColorStop(1, '#1b1d1f'); return g; };
 const backgrounds = {
-  none: { label: 'Sem fundo', css: '', paint: null }, white: { label: 'Branco', css: '#fff', paint: () => '#fff' },
-  studio: { label: 'Estúdio', css: 'radial-gradient(circle at 50% 42%, #fff, #f4f5f4 55%, #dfe2e1)', paint: gradient }, dark: { label: 'Escuro', css: 'radial-gradient(circle at 50% 42%, #5b6063, #1b1d1f)', paint: night }, color: { label: 'Cor', css: '#008258', paint: () => state.color },
+  none: { label: 'None', css: '', paint: null }, white: { label: 'White', css: '#fff', paint: () => '#fff' },
+  studio: { label: 'Studio', css: 'radial-gradient(circle at 50% 42%, #fff, #f4f5f4 55%, #dfe2e1)', paint: gradient }, dark: { label: 'Dark', css: 'radial-gradient(circle at 50% 42%, #5b6063, #1b1d1f)', paint: night }, color: { label: 'Color', css: '#008258', paint: () => state.color },
 };
-const formats = { tight: ['Justo', 'tight'], '16:9': ['16:9', 16 / 9], '3:1': ['3:1', 3], '4:3': ['4:3', 4 / 3], '1:1': ['1:1', 1], '9:16': ['9:16', 9 / 16] };
+const formats = { tight: ['Tight', 'tight'], '16:9': ['16:9', 16 / 9], '3:1': ['3:1', 3], '4:3': ['4:3', 4 / 3], '1:1': ['1:1', 1], '9:16': ['9:16', 9 / 16] };
 const state = { id: null, tab: 'sheet', background: 'none', color: '#008258', format: 'tight', size: 3840, kind: 'all', query: '', busy: false, angle: 'three-front' };
 
 const stage = $('stage'), crop = $('crop');
@@ -26,40 +26,47 @@ try {
       if (state.tab === 'export') Object.assign(crop.style, { left: `${f.x}px`, top: `${f.y}px`, width: `${f.w}px`, height: `${f.h}px` });
       const t = Math.round(view.turn), e = Math.round(view.tilt); $('turn').value = t; $('tilt').value = e; $('turn-out').value = `${t}°`; $('tilt-out').value = `${e}°`;
     },
-    onLost: () => say('O navegador interrompeu o 3D. Recarregue a página para continuar.'), onRestored: () => location.reload(),
+    onLost: () => say('The browser stopped the 3D view. Reload the page to continue.'), onRestored: () => location.reload(),
   });
-} catch { say('Este navegador não abriu o 3D. As fichas e o catálogo continuam disponíveis.'); }
+} catch { say('This browser could not start 3D. The spec sheets and the catalog still work.'); }
 
 // Specification sheet. Unconfirmed values carry a "≈".
 function sheet(m) {
-  const about = k => m.approx?.includes(k) ? '≈ ' : '', tons = lb => nf(lb * .00045359237, 1), box = $('sheet'), fig = (label, value, small) => el('div', {}, el('dt', { textContent: label }), el('dd', {}, value, ...(small ? [el('small', { textContent: small })] : [])));
-  const row = (label, value, small) => value && el('div', {}, el('dt', { textContent: label }), el('dd', {}, value, ...(small ? [el('small', { textContent: small })] : [])));
-  const size = (k, label) => m[k] && row(label, `${about(k)}${nf(metres(m[k]), 2)} m`, imperial(m[k])), weight = (k, label) => m[k] && row(label, `${about(k)}${tons(m[k])} t`, `${nf(m[k])} lb`), loco = m.kind === 'loco';
-  const figures = loco ? [fig('Potência', m.hp.startsWith('Sem') ? 'Sem motor' : `${m.hp} hp`), fig('Na frota', `${about('count')}${nf(m.count)}`, `números ${m.series}`), fig('Comprimento', `${about('length')}${nf(metres(m.length), 1)} m`, imperial(m.length)), m.weight ? fig('Peso', `${about('weight')}${nf(m.weight * .00045359237)} t`, `${nf(m.weight)} lb`) : fig('Peso', 'Não confirmado')]
-    : [m.load ? fig('Carga máxima', `${about('load')}${nf(m.load * .00045359237)} t`, `${nf(m.load)} lb`) : m.gross ? fig('Peso bruto máximo', `${about('gross')}${nf(m.gross * .00045359237)} t`, `${nf(m.gross)} lb`) : fig('Carga máxima', 'Não confirmada'), fig('Comprimento', `${about('length')}${nf(metres(m.length), 1)} m`, imperial(m.length))];
-  const rows = loco ? [row('Fabricante', m.maker), row('Motor', `${about('engine')}${m.engine}`), row('Eixos', m.axles === 'C-C' ? '6, todos motrizes' : '4, todos motrizes', `Arranjo ${m.axles}`), size('width', 'Largura'), size('height', 'Altura'), m.showCenters && size('centers', 'Entre centros de truque'), m.wheels && row('Rodas', `${about('wheels')}${nf(m.wheels * 25.4)} mm`, `${m.wheels} pol`), m.fuel && row('Tanque', `${nf(m.fuel * 3.785411784)} L`, `${nf(m.fuel)} galões`), m.year && row('Primeira unidade', m.year)]
-    : [row('Nome em inglês', m.en), size('width', 'Largura'), size('height', 'Altura'), m.showCenters && size('centers', 'Entre centros de truque'), row('Espaço interno', m.inside), m.volume && row('Volume', `${about('volume')}${m.volume}`), weight('tare', 'Peso vazio'), m.load && weight('gross', 'Peso bruto máximo')];
+  const about = k => m.approx?.includes(k) ? '≈ ' : '', tonnes = lb => `${nf(lb * .00045359237, 1)} t`, box = $('sheet'), loco = m.kind === 'loco';
+  const cell = (label, value, small) => value && el('div', {}, el('dt', { textContent: label }), el('dd', {}, value, ...(small ? [el('small', { textContent: small })] : [])));
+  const size = (k, label) => m[k] && cell(label, `${about(k)}${imperial(m[k])}`, `${nf(metres(m[k]), 2)} m`), weight = (k, label) => m[k] ? cell(label, `${about(k)}${nf(m[k])} lb`, tonnes(m[k])) : null;
+  const figures = loco ? [cell('Power', m.hp.startsWith('No') ? 'No engine' : `${m.hp} hp`), cell('In the fleet', `${about('count')}${nf(m.count)}`, `Numbers ${m.series}`), size('length', 'Length'), weight('weight', 'Weight') ?? cell('Weight', 'Not confirmed')]
+    : [weight('load', 'Load limit') ?? weight('gross', 'Maximum gross weight') ?? cell('Load limit', 'Not confirmed'), size('length', 'Length')];
+  const rows = loco ? [cell('Builder', m.maker), cell('Engine', `${about('engine')}${m.engine}`), cell('Axles', m.axles === 'C-C' ? '6, all powered' : '4, all powered', `${m.axles} arrangement`), size('width', 'Width'), size('height', 'Height'), m.showCenters && size('centers', 'Truck centers'), m.wheels && cell('Wheels', `${about('wheels')}${m.wheels} in`, `${nf(m.wheels * 25.4)} mm`), m.fuel && cell('Fuel', `${nf(m.fuel)} gal`, `${nf(m.fuel * 3.785411784)} L`), m.year && cell('First unit', m.year)]
+    : [cell('Car type', m.en), size('width', 'Width'), size('height', 'Height'), m.showCenters && size('centers', 'Truck centers'), cell('Interior', m.inside), m.volume && cell('Capacity', `${about('volume')}${m.volume}`), weight('tare', 'Light weight'), m.load && weight('gross', 'Maximum gross weight')];
   box.replaceChildren(el('span', { className: 'tag', textContent: m.group }), el('p', { className: 'lead', textContent: m.text }), el('dl', { className: 'figures' }, ...figures), el('dl', { className: 'rows' }, ...rows.filter(Boolean)),
-    el('h3', { textContent: loco ? 'Serviço' : 'O que carrega' }), el('p', { textContent: m.use }), ...(m.spot ? [el('h3', { textContent: 'Como reconhecer' }), el('p', { textContent: m.spot })] : []),
-    el('h3', { textContent: 'Fontes' }), el('ul', { className: 'links' }, ...m.src.map(s => el('li', {}, el('a', { href: sources[s][1], textContent: sources[s][0], target: '_blank', rel: 'noopener' })))), ...(m.kind === 'car' ? [el('p', { className: 'note', textContent: 'Medidas representativas do tipo. O número pintado é ilustrativo.' })] : []));
+    el('h3', { textContent: loco ? 'Service' : 'What it carries' }), el('p', { textContent: m.use }), ...(m.spot ? [el('h3', { textContent: 'How to spot it' }), el('p', { textContent: m.spot })] : []),
+    el('h3', { textContent: 'Sources' }), el('ul', { className: 'links' }, ...m.src.map(s => el('li', {}, el('a', { href: sources[s][1], textContent: sources[s][0], target: '_blank', rel: 'noopener' })))), ...(m.kind === 'car' ? [el('p', { className: 'note', textContent: 'Dimensions are representative of the type. The painted number is illustrative.' })] : []));
   box.scrollTop = 0;
 }
 
 function select(id, { push = true, scroll = false } = {}) {
-  const m = byId[id] ?? byId.ac44c6m; state.id = m.id; $('title').replaceChildren(el('b', { textContent: `${m.mark} ${m.number}` }), el('i', { textContent: ' · ' }), el('span', { textContent: m.name })); $('subtitle').textContent = m.use; $('canvas').setAttribute('aria-label', `Modelo 3D: ${m.name}. Use as setas para girar.`); document.title = `${m.name} · NS Trains`; sheet(m);
-  if (push) history.pushState(null, '', `?modelo=${m.id}`); document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.id === m.id)); if (scroll) $('visualizador').scrollIntoView();
-  if (!viewer) return; say('Montando o modelo');
+  const m = byId[id] ?? byId.ac44c6m; state.id = m.id; $('title').replaceChildren(el('b', { textContent: `${m.mark} ${m.number}` }), el('i', { textContent: ' · ' }), el('span', { textContent: m.name })); $('subtitle').textContent = m.use; $('canvas').setAttribute('aria-label', `3D model: ${m.name}. Use the arrow keys to rotate.`); document.title = `${m.name} · NS Trains`; sheet(m);
+  if (push) history.pushState(null, '', `?model=${m.id}`); document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.id === m.id)); if (scroll) $('viewer').scrollIntoView();
+  if (!viewer) return; say('Building the model');
   // Two frames let the title and message paint before the model is built.
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (state.id !== m.id || viewer.current?.entry === m) { if (state.id === m.id) say(''); return; } try { viewer.load(m); say(''); } catch (e) { console.error(e); say('Não foi possível montar este modelo. Escolha outro no catálogo.'); } }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (state.id !== m.id || viewer.current?.entry === m) { if (state.id === m.id) say(''); return; } try { viewer.load(m); say(''); } catch (e) { console.error(e); say('This model could not be built. Pick another one in the catalog.'); } }));
 }
 const step = n => { const i = fleet.findIndex(m => m.id === state.id); select(fleet[(i + n + fleet.length) % fleet.length].id); };
-$('prev').onclick = () => step(-1); $('next').onclick = () => step(1); addEventListener('popstate', () => select(new URLSearchParams(location.search).get('modelo'), { push: false }));
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1); addEventListener('popstate', () => select(linked(), { push: false }));
 
 function tab(name) {
   state.tab = name; press($('tabs'), name); for (const n of ['sheet', 'export']) { $(n).hidden = n !== name; $(`tab-${n}`).tabIndex = n === name ? 0 : -1; }
-  $('visualizador').classList.toggle('to-export', name === 'export'); stage.classList.toggle('exporting', name === 'export'); crop.hidden = name !== 'export'; viewer?.set({ format: name === 'export' ? formats[state.format][1] : null, shadow: name === 'export' ? $('shadow').checked : true });
+  $('viewer').classList.toggle('to-export', name === 'export'); stage.classList.toggle('exporting', name === 'export'); crop.hidden = name !== 'export'; viewer?.set({ format: name === 'export' ? formats[state.format][1] : null, shadow: name === 'export' ? $('shadow').checked : true });
 }
 $('tabs').onclick = e => e.target.dataset.v && tab(e.target.dataset.v); $('tabs').onkeydown = e => { if (/Arrow(Left|Right)/.test(e.key)) { tab(state.tab === 'sheet' ? 'export' : 'sheet'); $(`tab-${state.tab}`).focus(); } };
+
+// Light or dark. Follows the system until the person picks one.
+const system = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
+function theme(v) { root.dataset.theme = v; const dark = v === 'dark'; $('theme').setAttribute('aria-pressed', dark); document.querySelector('meta[name=theme-color]').content = dark ? '#121314' : '#fafafa'; }
+const saved = () => { try { return localStorage.getItem('ns-theme'); } catch { return null; } };
+$('theme').onclick = () => { const v = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('ns-theme', v); } catch { /* Private windows may refuse storage. */ } theme(v); };
+system.addEventListener('change', () => { if (!saved()) theme(system.matches ? 'dark' : 'light'); }); theme(root.dataset.theme);
 
 function finish(v) { press($('finish'), v); viewer?.set({ finish: v }); document.querySelectorAll('.card img').forEach(i => { i.src = `${base}posters/${v}/${i.closest('.card').dataset.id}.webp`; }); }
 $('finish').onclick = e => e.target.dataset.v && finish(e.target.dataset.v); $('track').onchange = e => viewer?.set({ track: e.target.checked }); $('shadow').onchange = e => viewer?.set({ shadow: e.target.checked });
@@ -73,26 +80,26 @@ $('angles').onclick = e => { const b = e.target.closest('[data-v]'); if (b) angl
 $('turn').oninput = e => { angle(null); viewer?.set({ turn: +e.target.value }); }; $('tilt').oninput = e => { angle(null); viewer?.set({ tilt: +e.target.value }); }; $('canvas').addEventListener('pointermove', e => { if (e.buttons && state.angle) angle(null); }); $('canvas').addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) angle(null); });
 
 function background(id) { state.background = id; press($('backgrounds'), id); crop.className = `crop${id === 'none' ? ' checker' : ''}`; crop.style.background = id === 'none' ? '' : id === 'color' ? state.color : backgrounds[id].css; }
-for (const [id, b] of Object.entries(backgrounds)) { const i = el('i', { className: id === 'none' ? 'checker' : '' }); if (b.css) i.style.background = b.css; const n = id === 'color' ? el('label', {}, i, b.label, el('input', { type: 'color', value: state.color, ariaLabel: 'Escolher cor do fundo', oninput: e => { state.color = i.style.background = e.target.value; background('color'); }, onclick: () => background('color') })) : el('button', { type: 'button', onclick: () => background(id) }, i, b.label); n.dataset.v = id; $('backgrounds').append(n); }
+for (const [id, b] of Object.entries(backgrounds)) { const i = el('i', { className: id === 'none' ? 'checker' : '' }); if (b.css) i.style.background = b.css; const n = id === 'color' ? el('label', {}, i, b.label, el('input', { type: 'color', value: state.color, ariaLabel: 'Pick a background color', oninput: e => { state.color = i.style.background = e.target.value; background('color'); }, onclick: () => background('color') })) : el('button', { type: 'button', onclick: () => background(id) }, i, b.label); n.dataset.v = id; $('backgrounds').append(n); }
 const format = id => { state.format = id; press($('formats'), id); if (state.tab === 'export') viewer?.set({ format: formats[id][1] }); }, size = v => { state.size = +v; press($('sizes'), v); };
 for (const [id, [label]] of Object.entries(formats)) { const b = el('button', { type: 'button', textContent: label, onclick: () => format(id) }); b.dataset.v = id; $('formats').append(b); } $('sizes').onclick = e => e.target.dataset.v && size(e.target.dataset.v);
 
 const download = (blob, name) => { const url = URL.createObjectURL(blob), a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))), suffix = () => viewer.view.finish === 'clay' ? '-branco' : '';
-async function work(message, job) { if (state.busy || !viewer?.current) return; state.busy = true; const buttons = [$('save-png'), ...$('downloads').children]; buttons.forEach(b => { b.disabled = true; }); say(message); await nextFrame(); try { say(await job(), true); } catch (e) { console.error(e); say('A exportação falhou. Tente um tamanho menor ou outro formato.', true); } finally { state.busy = false; buttons.forEach(b => { b.disabled = false; }); } }
-$('save-png').onclick = () => work('Gerando a imagem', async () => {
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))), suffix = () => viewer.view.finish === 'clay' ? '-white' : '';
+async function work(message, job) { if (state.busy || !viewer?.current) return; state.busy = true; const buttons = [$('save-png'), ...$('downloads').children]; buttons.forEach(b => { b.disabled = true; }); say(message); await nextFrame(); try { say(await job(), true); } catch (e) { console.error(e); say('The export failed. Try a smaller size or another format.', true); } finally { state.busy = false; buttons.forEach(b => { b.disabled = false; }); } }
+$('save-png').onclick = () => work('Rendering the image', async () => {
   const paint = backgrounds[state.background].paint, out = viewer.shoot(state.size, paint && ((x, w, h) => { x.fillStyle = paint(x, w, h); x.fillRect(0, 0, w, h); }), formats[state.format][1]);
-  const blob = await new Promise(r => out.toBlob(r, 'image/png')); if (!blob) throw new Error('PNG vazio'); const name = `ns-${state.id}-${state.angle ?? 'livre'}${suffix()}${state.background === 'none' ? '-sem-fundo' : ''}.png`; download(blob, name); return `PNG de ${nf(out.width)} × ${nf(out.height)} px baixado`;
+  const blob = await new Promise(r => out.toBlob(r, 'image/png')); if (!blob) throw new Error('empty PNG'); const name = `ns-${state.id}-${state.angle ?? 'free'}${suffix()}${state.background === 'none' ? '-transparent' : ''}.png`; download(blob, name); return `Downloaded a ${out.width} × ${out.height} px PNG`;
 });
-for (const [id, f] of Object.entries(modelFormats)) $('downloads').append(el('button', { type: 'button', onclick: () => work(`Gerando o ${f.label}`, async () => { const data = await exportModel(viewer.current.model, id), blob = new Blob([data], { type: f.type }); download(blob, `ns-${state.id}${suffix()}.${id}`); return `${f.label} de ${nf(blob.size / 1048576, 1)} MB baixado`; }) }, f.label, el('small', { textContent: f.hint })));
+for (const [id, f] of Object.entries(modelFormats)) $('downloads').append(el('button', { type: 'button', onclick: () => work(`Writing the ${f.label}`, async () => { const data = await exportModel(viewer.current.model, id), blob = new Blob([data], { type: f.type }); download(blob, `ns-${state.id}${suffix()}.${id}`); return `Downloaded a ${nf(blob.size / 1048576, 1)} MB ${f.label}`; }) }, f.label, el('small', { textContent: f.hint })));
 
 function grid() {
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), words = plain(state.query).split(/\s+/).filter(Boolean), v = viewer?.view.finish ?? 'ns'; let n = 0;
   $('grid').replaceChildren(...Object.entries(groups).filter(([k]) => state.kind === 'all' || state.kind === k).flatMap(([kind, list]) => list.map(group => {
     const items = fleet.filter(m => m.kind === kind && m.group === group && words.every(w => plain(`${m.name} ${m.number} ${m.mark} ${m.group} ${m.use} ${m.en ?? ''} ${m.maker ?? ''} ${m.series ?? ''}`).includes(w))); if (!items.length) return null; n += items.length;
-    return el('section', { className: 'group' }, el('h3', { textContent: group }), el('div', { className: 'cards' }, ...items.map(m => { const a = el('a', { className: 'card', href: `?modelo=${m.id}`, onclick: e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); select(m.id, { scroll: true }); } }, el('img', { src: `${base}posters/${v}/${m.id}.webp`, alt: '', loading: 'lazy', width: 1200, height: 272 }), el('strong', {}, el('b', { textContent: `${m.mark} ${m.number}` }), ` · ${m.name}`), el('span', { textContent: `${m.kind === 'loco' ? (m.hp.startsWith('Sem') ? m.hp : `${m.hp} hp`) : m.use} · ${nf(metres(m.length), 1)} m` })); a.dataset.id = m.id; a.setAttribute('aria-current', m.id === state.id); return a; })));
+    return el('section', { className: 'group' }, el('h3', { textContent: group }), el('div', { className: 'cards' }, ...items.map(m => { const a = el('a', { className: 'card', href: `?model=${m.id}`, onclick: e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); select(m.id, { scroll: true }); } }, el('img', { src: `${base}posters/${v}/${m.id}.webp`, alt: '', loading: 'lazy', width: 1200, height: 272 }), el('strong', {}, el('b', { textContent: `${m.mark} ${m.number}` }), ` · ${m.name}`), el('span', { textContent: `${m.kind === 'loco' ? (m.hp.startsWith('No') ? m.hp : `${m.hp} hp`) : m.use} · ${imperial(m.length)}` })); a.dataset.id = m.id; a.setAttribute('aria-current', m.id === state.id); return a; })));
   })).filter(Boolean)); $('empty').hidden = n > 0;
 }
 $('kinds').onclick = e => { if (e.target.dataset.v) { state.kind = e.target.dataset.v; press($('kinds'), state.kind); grid(); } }; $('search').oninput = e => { state.query = e.target.value; grid(); };
 
-press($('kinds'), 'all'); press($('finish'), 'ns'); angle('three-front'); background('none'); format('tight'); size(3840); tab('sheet'); grid(); select(new URLSearchParams(location.search).get('modelo'), { push: false });
+press($('kinds'), 'all'); press($('finish'), 'ns'); angle('three-front'); background('none'); format('tight'); size(3840); tab('sheet'); grid(); select(linked(), { push: false });

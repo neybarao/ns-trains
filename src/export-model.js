@@ -1,10 +1,10 @@
 import * as T from 'three';
 
 export const modelFormats = {
-  glb: { label: 'GLB', hint: 'Web e Blender', type: 'model/gltf-binary' },
-  usdz: { label: 'USDZ', hint: 'iPhone, Mac e realidade aumentada', type: 'model/vnd.usdz+zip' },
-  obj: { label: 'OBJ', hint: 'Só a malha, sem cores', type: 'text/plain' },
-  stl: { label: 'STL', hint: 'Malha em escala HO 1:87, em mm', type: 'model/stl' },
+  glb: { label: 'GLB', hint: 'Web and Blender', type: 'model/gltf-binary' },
+  usdz: { label: 'USDZ', hint: 'iPhone, Mac and AR', type: 'model/vnd.usdz+zip' },
+  obj: { label: 'OBJ', hint: 'Mesh only, no colors', type: 'text/plain' },
+  stl: { label: 'STL', hint: 'HO scale 1:87 mesh, in mm', type: 'model/stl' },
 };
 
 // Writes one model, without track or lights, in its current finish.

@@ -1,37 +1,38 @@
 # NS Trains
 
-Catálogo 3D de locomotivas da Norfolk Southern e de vagões da indústria, com ficha de cada modelo e exportação separada.
+A 3D catalog of Norfolk Southern locomotives and industry railcars, with a spec sheet for each model and separate export.
 
-Publicado em https://www.neybarao.com/ns-trains/
+Live at https://www.neybarao.com/ns-trains/
 
-## O que tem
+## What is in it
 
-- 21 locomotivas e 19 vagões, modelados em código a partir de medidas publicadas.
-- Dois acabamentos: pintura da ferrovia e branco, como nas telas do MTR.
-- PNG de até 7680 px, com nove ângulos prontos ou ângulo livre, com ou sem fundo.
-- Arquivos GLB, USDZ, OBJ e STL de cada modelo, com peças separadas e nomeadas.
+- 21 locomotives and 19 railcars, modeled in code from published dimensions.
+- Two finishes: railroad livery and white.
+- PNG up to 7680 px, with nine preset angles or a free one, with or without a background.
+- GLB, USDZ, OBJ and STL files for each model, with separate named parts.
+- Light and dark mode. It follows the system until you pick one.
 
-## Comandos
+## Commands
 
 ```
 npm install
-npm run dev      # servidor local
-npm run verify   # monta os 40 modelos e compara com as fichas
-npm run posters  # refaz as imagens do catálogo (Playwright e servidor na porta 5180)
+npm run dev      # local server
+npm run verify   # builds all 40 models and checks them against their sheets
+npm run posters  # redraws the catalog images (needs Playwright and a server on port 5180)
 npm run build
 ```
 
-Cada envio para `main` publica a página pelo GitHub Actions.
+Every push to `main` publishes the page through GitHub Actions.
 
-## Onde mexer
+## Where to edit
 
-- `src/fleet/registry.js`: lista de modelos, textos e números. Para criar uma variação, copie uma linha e mude os parâmetros.
-- `src/fleet/sources.js`: fontes citadas nas fichas.
-- `src/fleet/locomotives.js` e `src/fleet/freight-cars.js`: construção de cada família.
-- `src/kit/`: peças comuns, como truques, engates, cabines e letreiros.
+- `src/fleet/registry.js`: model list, texts and figures. To add a variation, copy a line and change its parameters.
+- `src/fleet/sources.js`: sources cited in the sheets.
+- `src/fleet/locomotives.js` and `src/fleet/freight-cars.js`: how each family is built.
+- `src/kit/`: shared parts such as trucks, couplers, cabs, lettering, the logo and the baked shading.
 
-Unidades em metros. A frente aponta para +Z, a esquerda para +X e Y zero é o topo do trilho.
+Units are meters. The front points to +Z, the left side to +X, and Y zero is the top of the rail.
 
-## Limites
+## Limits
 
-Estudo independente, sem vínculo com a Norfolk Southern. O logotipo do cavalo não foi desenhado. Valores marcados com ≈ na página são aproximados ou não foram confirmados. Os números pintados nos vagões são ilustrativos. O letreiro usa a fonte Archivo, de licença SIL OFL.
+Independent study, not affiliated with Norfolk Southern. The logo is a trademark of Norfolk Southern Corporation. Values marked with ≈ on the page are approximate or unconfirmed. Numbers painted on the railcars are illustrative. Lettering uses Archivo, under the SIL OFL license.

@@ -1,7 +1,7 @@
 import { Kit, ft, mirrorOutline, range, soften, spread } from '../kit/kit.js';
 import { palette } from '../kit/materials.js';
 import { truckB, truckC } from '../kit/running-gear.js';
-import { antenna, couplers, doors, fan, grab, grille, hood, horn, lamp, louvre, noseBands, numberBoard, pane, shark, sideRail, underframe } from '../kit/loco-parts.js';
+import { antenna, couplers, doors, fan, grab, grille, hatch, hood, horn, interior, lug, lamp, louvre, noseBands, numberBoard, pane, shark, sideRail, underframe } from '../kit/loco-parts.js';
 
 // Full width cab with a safety nose. Stations are distances behind the
 // front pulling face; heights are above the rail.
@@ -12,18 +12,25 @@ function wideCab(k, c, o) {
   const section = (half, y, r, z) => [[-half, base, z], [-half, y, z], [-half * .5, (y + r) / 2, z], [0, r, z], [half * .5, (y + r) / 2, z], [half, y, z], [half, base, z]];
   // Nose: three stations give the flat front and the angled corners.
   k.loft('body', [section(w, side, ridge, zf - .02), section(w, side - tip * .7, ridge - tip * .8, zn - corner), section(front, side - tip, ridge - tip * 1.1, zn)], { crease: .3 });
-  k.extrude('body', [[-w, base], [w, base], [w, side], [-w, side]], zb, zf, { bevel: .01 });
+  const floor = 2.42; k.extrude('body', [[-w, base], [w, base], [w, floor], [-w, floor]], zb, zf, { bevel: .01 });
   // Upper cab with a raked windscreen.
   const rake = y => zf - .02 - Math.max(0, y - side) * lean, ring = z => [[-w, side - .02], [-w, top - drop], [-brow, top - .04], [-brow + .16, top], [brow - .16, top], [brow, top - .04], [w, top - drop], [w, side - .02]].map(([x, y]) => [x, y, z(y)]);
-  k.loft('body', [ring(() => zb), ring(rake)], { crease: .35 });
+  // Hollow cab: roof cap, back wall, side walls and a raked front with openings.
+  const eave = top - drop, cap = z => ring(z).slice(1, 7); k.loft('body', [cap(() => zb), cap(rake)], { crease: .35 }); k.box('body', [0, (floor + eave) / 2, zb + .03], [2 * w, eave - floor, .06], { bevel: .008 });
+  interior(k, { w: w - .06, floor, ceiling: eave, front: zf - .1, rear: zb + .07 });
   k.box('body', [0, top - .015, rake(top) + .02], [1.9, .05, .16], { bevel: .015 });
   // Windscreens follow the rake; the lower edge follows the nose.
-  const y0 = side + .16, y1 = top - drop + .03, at = (x, y) => [x, y, rake(y) + .004];
+  const y0 = side + .16, y1 = top - drop - .06, at = (x, y) => [x, y, rake(y) + .004];
   k.sides(s => {
     const a = [at(.07, ridge + .05), at(w - .12, y0 - .02), at(w - .14, y1 - .06), at(.07, y1 + .04)];
     pane(k, a, { rim: .045, wiper: .18 });
+    const lean0 = Math.atan(lean), hole = a.map(p => [p[0], (p[1] - side + .02) / Math.cos(lean0)]).map(([u, v], i) => [u + (i === 0 || i === 3 ? .03 : -.03), v + (i < 2 ? .03 : -.03)]), wide = (eave - side + .02) / Math.cos(lean0);
+    k.at({ p: [0, side - .02, zf - .02], r: [-lean0, 0, 0] }, () => k.extrude('body', [[0, 0], [w, 0], [w, wide], [0, wide]], -.05, 0, { bevel: .004, holes: [hole] }));
+    k.box('seat', [.8, y1 - .1, rake(y1) - .1], [1.1, .16, .02], { r: [.5, 0, 0], bevel: .006 });
     // Side windows with a sunshade and drip rail.
     const x = w + .004, z0 = zf - .5, z1 = zb + .55, m = (z0 + z1) / 2, wy = side + .06, wt = top - drop - .1;
+    const open = (p, q) => [[p - .035, wy + .035], [q + .035, wy + .035], [q + .035, wt - .035], [p - .035, wt - .035]]; k.extrude('body', [[zb, floor], [zf, floor], [zf, side], [rake(eave), eave], [zb, eave]], w - .05, w, { plane: 'x', bevel: .004, holes: [open(z0, m + .03), open(m - .03, z1)] });
+    k.rivets('body', [w, side - .01, zf - .1], [w, side - .01, zb + .1], [1, 0, 0], { gap: .24 }); k.rivets('body', [w, base + .07, zf - .1], [w, base + .07, zb + .1], [1, 0, 0], { gap: .24 });
     pane(k, [[x, wy, z0], [x, wy, m + .03], [x, wt, m + .03], [x, wt, z0]]); pane(k, [[x, wy, m - .03], [x, wy, z1], [x, wt, z1], [x, wt, m - .03]]);
     k.box('body', [x + .1, wt + .09, m], [.24, .02, z0 - z1 + .25], { r: [0, 0, -.35], bevel: .004 }); k.box('hose', [x + .02, wy - .045, m], [.07, .035, z0 - z1], { bevel: .01 });
     for (const z of [z0 + .13, z1 - .13]) { k.box('body', [x + .05, (wy + wt) / 2, z], [.012, wt - wy - .02, .17], { r: [0, -.5, 0], bevel: .003 }); }
@@ -39,6 +46,10 @@ function wideCab(k, c, o) {
   });
   // Nose door, latches and a class of small fittings.
   const zt = zn + .004;
+  // Nose door leaf with hinges and window, sand hatches, seams and a receptacle.
+  k.box('body', [-.02, (base + 1.02 + side - tip - .08) / 2, zt + .006], [.56, side - tip - .08 - base - 1.02, .02], { bevel: .008 }); for (const y of [.18, .4]) k.bar('gear', [.275, side - tip - y - .06, zt + .02], [.275, side - tip - y + .06, zt + .02], .015, { n: 8 }); pane(k, [[-.17, side - tip - .4, zt + .017], [.13, side - tip - .4, zt + .017], [.13, side - tip - .17, zt + .017], [-.17, side - tip - .17, zt + .017]], { rim: .025 });
+  k.sides(() => { k.rivets('body', [front - .06, base + 1.05, zt], [front - .06, side - tip - .1, zt], [0, 0, 1], { gap: .16 }); k.rivets('body', [.38, base + .05, zt], [front - .06, base + .05, zt], [0, 0, 1], { gap: .16 }); const hx = w * .55, hy = (side + ridge) / 2 - tip * .45, hz = (zf + zn) / 2 - .02; k.box('body', [hx, hy + .035, hz], [.42, .05, .36], { r: [tip / (zf - zn) * -.75, 0, -Math.atan((ridge - side) / w)], bevel: .012 }); k.bar('gear', [hx - .12, hy + .08, hz + .1], [hx + .12, hy + .04, hz + .1], .012, { n: 7 });
+    grab(k, [w, side - .25, zf - .16], [w, base + .7, zf - .16], [.06, 0, 0]); });
   k.box('body', [-.34, (base + side) / 2 + .14, zt], [.02, side - base - .42, .012], { bevel: 0 }); k.box('body', [.3, (base + side) / 2 + .14, zt], [.02, side - base - .42, .012], { bevel: 0 }); k.box('body', [-.02, side - tip - .06, zt], [.64, .02, .012], { bevel: 0 });
   for (const y of [base + .35, base + 1.3]) k.box('gear', [-.37, y, zt + .01], [.05, .12, .03], { bevel: .006 });
   grab(k, [.18, side - tip - .28, zn], [.18, side - tip - .65, zn], [0, 0, .06]); for (const y of [.34, .52]) grab(k, [.42, side - tip + .02 - y, zn], [.8, side - tip + .02 - y, zn], [0, 0, .06]);
@@ -65,17 +76,21 @@ function standardCab(k, c, o) {
   const zn = Z(nose), zf = Z(face), zb = Z(rear), base = deck + .01, wall = 3.2, front = high ? top - .06 : noseTop;
   // Cab shell: angled centre windows on EMD and Admiral cabs alike.
   const ring = z => mirrorOutline([[0, top], [.55, top - .02], [w - .1, top - .34], [w, top - .5], [w, base]]).map(([x, y]) => [x, y, z]);
-  k.extrude('body', ring(0).map(([x, y]) => [x, y]), zb, zf, { bevel: .02, crease: .4 });
+  const floor = 2.3, eave = top - .5, t = .05, roof = [[0, top], [.55, top - .02], [w - .1, top - .34], [w, eave]], section = mirrorOutline([...roof, [w, floor]]), grow = (p, q = .03) => { const cx = p.reduce((s, v) => s + v[0], 0) / p.length, cy = p.reduce((s, v) => s + v[1], 0) / p.length; return p.map(([u, v]) => [u - Math.sign(u - cx) * q, v - Math.sign(v - cy) * q]); };
+  k.extrude('body', [[-w, base], [w, base], [w, floor], [-w, floor]], zb, zf, { bevel: .02 }); k.extrude('body', [...mirrorOutline(roof), ...mirrorOutline(roof.map(([x, y]) => [Math.max(0, x - .05), y - .06])).reverse()].slice(0, 0).concat(mirrorOutline(roof)), zb, zf, { bevel: .02, crease: .4 });
+  interior(k, { w: w - .06, floor, ceiling: eave, front: zf - .1, rear: zb + .1 });
+  const outer = [[half + .07, 2.98], [w - .1, 2.98], [w - .1, top - .62], [half + .07, eave - .03]]; k.sides(() => k.extrude('body', [[0, floor], [w, floor], [w, eave], [0, eave]], zf - t, zf, { bevel: .006, holes: [grow(outer), ...(high ? [] : [grow([[.05, front + .15], [half - .02, front + .05], [half - .02, eave - .03], [.05, eave - .03]])])] })); k.box('body', [0, (floor + eave) / 2, zb + t / 2], [2 * w, eave - floor, t], { bevel: .006 }); void section;
   const n = high ? [[half, base], [half, front - .2], [half - .28, front], [0, front + .02]] : admiral ? [[half, base], [half, front - .34], [half - .3, front - .06], [0, front]] : [[half, base], [half, front - .16], [half - .2, front], [0, front + .03]];
   const taper = admiral ? .2 : .06, prof = mirrorOutline(n.slice().reverse());
   k.loft('body', [prof.map(([x, y]) => [x, y, zf - .05]), prof.map(([x, y]) => [x, y, zn - .14]), prof.map(([x, y]) => [x * (1 - .1), y > base + .5 ? y - .06 - taper * .3 : y, zn])], { crease: .35 });
   k.sides(s => {
-    const x = w + .004, z0 = zf - .34, z1 = zb + .28, m = (z0 + z1) / 2, wy = wall + .16, wt = top - .62, g = zf + .006;
+    const x = w + .004, z0 = zf - .34, z1 = zb + .28, m = (z0 + z1) / 2, wy = wall + .16, wt = top - .62, g = zf + .006, open = (p, q) => [[p - .035, wy + .035], [q + .035, wy + .035], [q + .035, wt - .035], [p - .035, wt - .035]];
+    k.extrude('body', [[zb, floor], [zf, floor], [zf, eave], [zb, eave]], w - .05, w, { plane: 'x', bevel: .004, holes: [open(z0, m + .025), open(m - .025, z1)] }); k.rivets('body', [w, wall + .02, zf - .1], [w, wall + .02, zb + .1], [1, 0, 0], { gap: .22 }); k.rivets('body', [w, base + .07, zf - .1], [w, base + .07, zb + .1], [1, 0, 0], { gap: .22 });
     pane(k, [[x, wy, z0], [x, wy, m + .025], [x, wt, m + .025], [x, wt, z0]]); pane(k, [[x, wy, m - .025], [x, wy, z1], [x, wt, z1], [x, wt, m - .025]]);
     k.box('body', [x + .1, wt + .08, m], [.24, .02, z0 - z1 + .2], { r: [0, 0, -.35], bevel: .004 }); k.box('hose', [x + .02, wy - .04, m], [.07, .035, z0 - z1], { bevel: .01 });
     // Front windows: tall outer panes, short centre panes over the hood.
-    pane(k, [[half + .07, 2.98, g], [w - .1, 2.98, g], [w - .1, top - .62, g], [half + .07, top - .5, g]], { rim: .035, wiper: .4 });
-    if (!high) { const peak = front + .09; pane(k, [[.05, peak + (admiral ? .03 : .06), g], [half - .02, peak - (admiral ? .1 : .02), g], [half - .02, top - .48, g], [.05, top - .4, g]], { rim: .035, wiper: .2 }); }
+    pane(k, [[half + .07, 2.98, g], [w - .1, 2.98, g], [w - .1, top - .62, g], [half + .07, eave - .03, g]], { rim: .035, wiper: .4 });
+    if (!high) { pane(k, [[.05, front + .15, g], [half - .02, front + .05, g], [half - .02, eave - .03, g], [.05, eave - .03, g]], { rim: .035, wiper: .2 }); }
     // Rear windows over the walkway.
     k.box('body', [w - .32, (base + 3.75) / 2, zb - .008], [.52, 1.9, .014], { bevel: .005 });
     k.text('letter', number, [x + .003, wall - .38, (zf + zb) / 2], .3, { track: .02 });
@@ -97,7 +112,8 @@ function standardCab(k, c, o) {
   if (admiral) { k.box('body', [0, top + .02, (zf + zb) / 2], [1.0, .06, 1.1], { bevel: .02 }); }
 }
 
-const sideName = (k, x, y, z0, z1, size) => k.sides(() => k.text('letter', 'NORFOLK SOUTHERN', [x, y, (z0 + z1) / 2], Math.min(size, (z0 - z1) * .88 / 19), { track: .06, stretch: 1.12 }));
+// The railway's logo on both sides of the hood, as wide as the bay allows.
+const sideLogo = (k, x, y, z0, z1, width) => k.sides(() => k.logo('letter', [x, y, (z0 + z1) / 2], Math.min(width, (z0 - z1) * .86), { word: false }));
 
 function rearEnd(k, c, z, w, y1) {
   const { deck, number } = c;
@@ -117,7 +133,7 @@ const roofWalk = (k, y, z0, z1, x) => { for (const z of spread(Math.max(2, Math.
 function modernEMD(o) {
   const { L, centers, number, paint } = o, deck = 1.76, c = { ...o, deck, tank: { l: o.tankL ?? 7.0, h: .98, bottom: .28, gallons: o.gallons } };
   const materials = palette(paint), k = new Kit(materials), Z = s => L / 2 - s, kl = L / 22.63, S = s => Z(s * kl), w = o.hoodW ?? 1.0, y1 = o.hoodTop ?? 4.5;
-  k.node('Carroceria', [0, 0, 0], () => {
+  k.node('Body', [0, 0, 0], () => {
     underframe(k, c);
     const cabRear = o.cab.rear ?? 4.7; wideCab(k, c, o.cab);
     const a = cabRear, b = o.engine ?? 8.55 * kl, d = o.rad ?? 15.0 * kl, e = 19.45 * kl, f = o.end ?? L - 1.12;
@@ -147,18 +163,19 @@ function modernEMD(o) {
       if (s > 0 && o.inverter !== false) sideRail(k, Z(a) - .15, Z(b) + .1, deck + 1.42, { x: 1.46, high: .9, step: 1.3 });
       if (s > 0 && o.inverter !== false) for (const q of range(4)) grab(k, [1.5 - .36, deck + .3 + q * .33, Z(b) - .02], [1.5 - .04, deck + .3 + q * .33, Z(b) - .02], [0, 0, -.06]);
     });
-    sideName(k, w + .043, 3.2, Z(b) - 1.1, Z(d), .4);
+    sideLogo(k, w + .05, 3.22, Z(b) - .5, Z(d), 4.5);
     // Roof line: exhaust, dynamic brake hatch, fans, horn, bell and aerials.
     const top = y1;
     k.box('body', [0, top + .06, Z(b) - .75], [1.35, .2, 1.2], { bevel: .04 }); grille(k, { p: [0, top + .165, Z(b) - .75], r: [0, 0, Math.PI / 2], size: [1.1, .95], bars: 14, posts: 2 });
     const zx = (Z(b) + Z(d)) / 2; k.extrude('gear', soften(mirrorOutline([[0, top + .3], [.22, top + .3], [.3, top - .02]]), .03), zx - .34, zx + .34, { bevel: .015 }); k.box('cavity', [0, top + .301, zx], [.32, .01, .52], { bevel: 0 });
     horn(k, .0, top, zx + 1.5); k.box('body', [0, top + .05, zx - 1.35], [.9, .14, 1.0], { bevel: .03 }); k.lathe('body', [[.22, 0], [.22, .22], [.18, .26], [0, .26]], [0, top, zx + .85], [0, 1, 0], 24);
+    hatch(k, (Z(a) + Z(b)) / 2 + .1, top + .08, 1.1, (Z(a) - Z(b)) * .62); for (const q of [.24, .8]) hatch(k, Z(b) + (Z(d) - Z(b)) * q, top, .92, .85); hatch(k, Z(f) + 1.95, top + .08, 1.2, .7);
     roofWalk(k, top, Z(b) - 1.6, Z(d) + .3, w - .35);
     for (const z of spread(o.fans ?? 3, Z(d) - .85, Z(e) + .85)) fan(k, z, top + .08, .62);
     k.box('body', [0, top + .12, Z(f) + .75], [1.2, .12, .8], { bevel: .03 });
     rearEnd(k, c, Z(f), w, y1);
   });
-  truckC(k, 'Truque_dianteiro', centers / 2, { d: 1.067, base: ft(13, 7), style: 'htcr' }); truckC(k, 'Truque_traseiro', -centers / 2, { d: 1.067, base: ft(13, 7), style: 'htcr', flip: true });
+  truckC(k, 'Truck_front', centers / 2, { d: 1.067, base: ft(13, 7), style: 'htcr' }); truckC(k, 'Truck_rear', -centers / 2, { d: 1.067, base: ft(13, 7), style: 'htcr', flip: true });
   couplers(k, L);
   return { model: k.finish(o.id), materials };
 }
@@ -167,7 +184,7 @@ function modernEMD(o) {
 function modernGE(o) {
   const { L, centers, number, paint } = o, deck = 1.62, c = { ...o, deck, front: .58, back: .58, sill: .3, tank: { l: 7.6, h: .92, bottom: .28, style: 'ge', gallons: o.gallons, res: 2.4, resAt: -1.6 } };
   const materials = palette(paint), k = new Kit(materials), kl = L / 22.3, Z = s => L / 2 - s * kl, w = .96, y1 = 4.42, wing = o.wing ?? .95;
-  k.node('Carroceria', [0, 0, 0], () => {
+  k.node('Body', [0, 0, 0], () => {
     underframe(k, c);
     wideCab(k, c, { nose: 1.0, face: 2.15, rear: 4.45 * kl, side: 3.38, ridge: 3.46, top: 4.62, tip: .26, corner: .5, front: .86, lean: .34, drop: .5, brow: 1.02, ge: true, noseLight: o.noseLight, ...o.cab });
     const a = 4.45, b = 7.75, d = 15.1, e = 21.2;
@@ -193,14 +210,14 @@ function modernGE(o) {
       k.extrude('body', mirrorOutline([[0, 4.72], [.9, 4.72], [1.02, 4.4], [1.02, 4.1]]), Z(r0) - .02, Z(b + 1.2), { bevel: .02 });
       for (const z of [Z(b + 2.2), Z(b + 4.2)]) k.box('body', [0, 4.76, z], [1.1, .1, 1.2], { bevel: .02 });
     }
-    sideName(k, w + .043, 3.0, Z(b) - 1.3, Z(d), .4);
+    sideLogo(k, w + .05, 3.12, Z(b) - .7, Z(d), 4.6);
     const zx = Z(b + 2.6); k.box('body', [0, y1 + (o.tier4 ? .33 : .05), zx], [.95, .16, 1.7], { bevel: .03 }); k.box('gear', [0, y1 + (o.tier4 ? .5 : .16), zx], [.42, .16, .62], { bevel: .02 }); k.box('cavity', [0, y1 + (o.tier4 ? .581 : .241), zx], [.32, .004, .5], { bevel: 0 });
-    horn(k, 0, o.tier4 ? 4.72 : y1, Z(d - .7)); if (!o.tier4) { k.box('body', [0, y1 + .05, Z(d + .5)], [1.3, .14, .8], { bevel: .03 }); roofWalk(k, y1, Z(b + .5), Z(d - 1.6), w - .4); }
+    horn(k, 0, o.tier4 ? 4.72 : y1, Z(d - .7)); if (!o.tier4) { k.box('body', [0, y1 + .05, Z(d + .5)], [1.3, .14, .8], { bevel: .03 }); roofWalk(k, y1, Z(b + .5), Z(d - 1.6), w - .4); for (const q of [4.45, 5.75]) hatch(k, Z(b + q), y1, .95, .95); }
     k.box('body', [0, 4.62, (Z(a) + Z(b)) / 2], [1.4, .14, 1.9], { bevel: .03 }); for (const z of spread(2, Z(a) - .95, Z(b) + .95)) fan(k, z, 4.68, .42, { high: .1 });
     rearEnd(k, c, Z(e), w + .02, 4.4);
   });
   const base = ft(13, 2);
-  truckC(k, 'Truque_dianteiro', centers / 2, { d: 1.067, base, style: 'gehiad' }); truckC(k, 'Truque_traseiro', -centers / 2, { d: 1.067, base, style: 'gehiad', flip: true });
+  truckC(k, 'Truck_front', centers / 2, { d: 1.067, base, style: 'gehiad' }); truckC(k, 'Truck_rear', -centers / 2, { d: 1.067, base, style: 'gehiad', flip: true });
   couplers(k, L);
   return { model: k.finish(o.id), materials };
 }
@@ -208,9 +225,9 @@ function modernGE(o) {
 // EMD hood units from the Dash 2 era onwards, with four or six axles.
 function classicEMD(o) {
   const { L, centers, axles, number, paint } = o, deck = 1.72, porch = o.porch ?? [0, 0];
-  const c = { ...o, deck, tank: { l: o.tankL ?? 4.4, h: .9, bottom: .34, gallons: o.gallons, res: (o.tankL ?? 4.4) * .7 } };
+  const c = { ...o, deck, tank: { l: o.tankL ?? 4.4, h: .9, bottom: .34, gallons: o.gallons, res: (o.tankL ?? 4.4) * .7, dry: o.slug } };
   const materials = palette(paint), k = new Kit(materials), Z = s => L / 2 - s, w = .96, y1 = o.hoodTop ?? 4.3;
-  k.node('Carroceria', [0, 0, 0], () => {
+  k.node('Body', [0, 0, 0], () => {
     underframe(k, c);
     const cab = { nose: 1.12 + porch[0], face: 2.95 + porch[0], rear: 4.9 + porch[0], top: 4.58, ...o.cab }; standardCab(k, c, cab);
     const a = cab.rear, end = L - 1.12 - porch[1], span = end - a, b = a + span * .15, d = end - span * (o.radShare ?? .3);
@@ -228,7 +245,7 @@ function classicEMD(o) {
       } else louvre(k, w + .004, Z(d) - .4, Z(end) + .6, 3.3, y1 - .3, 6);
       sideRail(k, Z(a) - .06, Z(end) + .1, deck, { x: 1.5 });
     });
-    sideName(k, w + .043, 2.95, Z(b), Z(d), .38);
+    sideLogo(k, w + .05, 3.12, Z(b), Z(d), 4.3);
     const mid = (Z(b) + Z(d)) / 2;
     if (o.slug) { for (const z of spread(2, Z(b) - .6, Z(d) + .6)) k.box('body', [0, y1 + .05, z], [1.4, .14, 1.5], { bevel: .03 }); k.box('panel', [0, y1 + .04, mid], [1.2, .1, 1.0], { bevel: .02 }); horn(k, 0, y1, Z(a) - .4); }
     else {
@@ -238,13 +255,13 @@ function classicEMD(o) {
         k.sides(() => grille(k, { p: [1.124, y1 - .28, zc], size: [.32, l - .5], bars: 34, posts: 2, frame: 'body' })); for (const z of axles === 6 ? [zc - .72, zc + .72] : [zc]) fan(k, z, y1 + .16, .58);
       }
       for (const z of o.stacks ?? [mid - 1.9]) { k.box('gear', [0, y1 + .1, z], [.36, .22, .56], { bevel: .02 }); k.box('cavity', [0, y1 + .211, z], [.26, .004, .44], { bevel: 0 }); }
-      horn(k, 0, y1, Z(a) - .8); k.box('body', [0, y1 + .06, Z(b) - .3], [1.2, .14, .8], { bevel: .03 });
+      horn(k, 0, y1, Z(a) - .8); hatch(k, Z(b) - .3, y1, 1.15, .8, { high: .1 }); hatch(k, Z(d) + .75, y1, 1.0, .8);
       const n = o.fans ?? 3; for (const z of spread(n, Z(d) - .75, Z(end) + (n > 2 ? 1.0 : 1.4))) fan(k, z, y1 + .02, o.fanR ?? .6);
     }
     rearEnd(k, { ...c }, Z(end), w, y1);
   });
-  if (axles === 6) { const base = ft(13, 7), t = { d: 1.016, base, style: 'htc' }; truckC(k, 'Truque_dianteiro', centers / 2, t); truckC(k, 'Truque_traseiro', -centers / 2, { ...t, flip: true }); }
-  else { const base = ft(9); truckB(k, 'Truque_dianteiro', centers / 2, { base }); truckB(k, 'Truque_traseiro', -centers / 2, { base }); }
+  if (axles === 6) { const base = ft(13, 7), t = { d: 1.016, base, style: 'htc' }; truckC(k, 'Truck_front', centers / 2, t); truckC(k, 'Truck_rear', -centers / 2, { ...t, flip: true }); }
+  else { const base = ft(9); truckB(k, 'Truck_front', centers / 2, { base }); truckB(k, 'Truck_rear', -centers / 2, { base }); }
   couplers(k, L);
   return { model: k.finish(o.id), materials };
 }
@@ -253,22 +270,24 @@ function classicEMD(o) {
 function switcher(o) {
   const { L, centers, number, paint } = o, deck = 1.5, c = { ...o, deck, plow: false, sill: .3, tank: { l: 2.5, h: .72, bottom: .42, res: 1.7, gallons: o.gallons } };
   const materials = palette(paint), k = new Kit(materials), Z = s => L / 2 - s, w = .92, y1 = 3.56, top = 4.34;
-  k.node('Carroceria', [0, 0, 0], () => {
+  k.node('Body', [0, 0, 0], () => {
     underframe(k, c);
     const h0 = 1.0, h1 = 9.7, zb = Z(12.55), zf = Z(h1), cw = 1.5, base = deck + .01;
     hood(k, Z(h0), zf - .05, w, deck, y1, { drop: .16, inset: .24 });
     const roof = mirrorOutline([[0, top], [.6, top - .02], [cw - .12, top - .2], [cw, top - .34], [cw, base]]);
-    k.extrude('body', roof, zb, zf, { bevel: .02, crease: .4 }); k.extrude('body', mirrorOutline([[0, top + .04], [.6, top + .02], [cw - .1, top - .16], [cw + .06, top - .32], [cw + .06, top - .36], [cw - .1, top - .2], [0, top]]), zb - .1, zf + .1, { bevel: .008 });
+    const floor = 2.1, eave = top - .34, inset = ([p, q]) => [[p - .035, 3.035], [q + .035, 3.035], [q + .035, 3.785], [p - .035, 3.785]], mz = (zf + zb) / 2, bays = [[zf - .3, mz + .35], [mz + .3, mz - .3], [mz - .35, zb + .3]];
+    k.extrude('body', [[-cw, base], [cw, base], [cw, floor], [-cw, floor]], zb, zf, { bevel: .02 }); k.extrude('body', mirrorOutline([[0, top], [.6, top - .02], [cw - .12, top - .2], [cw, eave]]), zb, zf, { bevel: .02, crease: .4 }); interior(k, { w: cw - .06, floor, ceiling: eave, front: zf - .1, rear: zb + .1 });
+    k.sides(() => { k.extrude('body', [[zb, floor], [zf, floor], [zf, eave], [zb, eave]], cw - .05, cw, { plane: 'x', bevel: .004, holes: bays.map(inset) }); k.extrude('body', [[0, floor], [cw, floor], [cw, eave], [0, eave]], zf - .05, zf, { bevel: .004, holes: [[[w + .09, 2.73], [cw - .11, 2.73], [cw - .11, 3.83], [w + .09, 3.83]], [[.09, y1 + .11], [w - .09, y1 + .11], [w - .09, 3.92], [.09, 3.92]]] }); k.extrude('body', [[0, floor], [cw, floor], [cw, eave], [0, eave]], zb, zb + .05, { bevel: .004, holes: [[[.13, 2.98], [cw - .13, 2.98], [cw - .13, 3.87], [.13, 3.87]]] }); }); void roof; k.extrude('body', mirrorOutline([[0, top + .04], [.6, top + .02], [cw - .1, top - .16], [cw + .06, top - .32], [cw + .06, top - .36], [cw - .1, top - .2], [0, top]]), zb - .1, zf + .1, { bevel: .008 });
     k.sides(() => {
       const x = cw + .004, m = (zf + zb) / 2;
       for (const [p, q] of [[zf - .3, m + .35], [m + .3, m - .3], [m - .35, zb + .3]]) pane(k, [[x, 3.0, p], [x, 3.0, q], [x, 3.82, q], [x, 3.82, p]]);
       k.box('hose', [x + .02, 2.95, m], [.07, .035, 1.6], { bevel: .01 }); k.box('body', [x + .1, 3.93, m], [.22, .02, 1.7], { r: [0, 0, -.35], bevel: .004 });
       k.text('letter', number, [x + .003, 2.5, m], .32, { track: .02 }); grab(k, [cw, 3.2, zb + .1], [cw, base + .3, zb + .1], [.06, 0, 0]);
-      const g = zf + .006, bz = zb - .006; pane(k, [[w + .06, 2.7, g], [cw - .08, 2.7, g], [cw - .08, 3.86, g], [w + .06, 3.86, g]], { wiper: .4 }); pane(k, [[.06, y1 + .08, g], [w - .06, y1 + .08, g], [w - .06, 4.0, g], [.06, 4.06, g]]);
+      const g = zf + .006, bz = zb - .006; pane(k, [[w + .06, 2.7, g], [cw - .08, 2.7, g], [cw - .08, 3.86, g], [w + .06, 3.86, g]], { wiper: .4 }); pane(k, [[.06, y1 + .08, g], [w - .06, y1 + .08, g], [w - .06, 3.95, g], [.06, 3.95, g]]);
       pane(k, [[cw - .1, 2.95, bz], [.1, 2.95, bz], [.1, 3.9, bz], [cw - .1, 3.9, bz]], { wiper: .3 });
       doors(k, w, Z(3.1), zf + .08, deck + .14, 3.16, 12, { vents: [0, 4, 8, 11] }); doors(k, w, Z(1.1), Z(3.0), deck + .14, 2.4, 3);
       grille(k, { p: [w + .004, 2.92, Z(2.05)], size: [.66, 1.6], bars: 24, posts: 2, fine: true });
-      k.text('letter', 'NS', [w + .043, 2.62, Z(6.2)], .42, { track: .06, stretch: 1.12 }); sideRail(k, Z(1.2), zf + .06, deck, { x: 1.46, step: 1.7 });
+      k.logo('letter', [w + .05, 2.84, Z(6.1)], 3, { word: false }); sideRail(k, Z(1.2), zf + .06, deck, { x: 1.46, step: 1.7 });
     });
     // Radiator front, headlight and two short stacks.
     grille(k, { p: [0, 2.72, Z(h0) + .01], r: [0, -Math.PI / 2, 0], size: [1.1, 1.36], bars: 28, posts: 1, fine: true });
@@ -278,25 +297,25 @@ function switcher(o) {
     for (const z of [Z(5.2), Z(6.9)]) k.lathe('gear', [[.17, 0], [.17, .28], [.2, .3], [.2, .36], [.15, .36], [.15, .1]], [0, y1, z], [0, 1, 0], 28); fan(k, Z(2.05), y1, .52, { high: .1 });
     horn(k, .2, top, zf - .4); antenna(k, -.45, top - .01, zf - .9); k.lathe('brass', [[.02, .2], [.07, .17], [.09, .06], [.12, 0], [.1, 0]].reverse(), [0, y1 + .12, Z(8.6)], [0, 1, 0], 24); k.pipe('gear', [[-.15, y1, Z(8.6)], [-.15, y1 + .34, Z(8.6)], [.15, y1 + .34, Z(8.6)], [.15, y1, Z(8.6)]], .015, { bend: .06 });
   });
-  truckB(k, 'Truque_dianteiro', centers / 2, { base: ft(8), style: 'aar' }); truckB(k, 'Truque_traseiro', -centers / 2, { base: ft(8), style: 'aar' });
+  truckB(k, 'Truck_front', centers / 2, { base: ft(8), style: 'aar' }); truckB(k, 'Truck_rear', -centers / 2, { base: ft(8), style: 'aar' });
   couplers(k, L);
   return { model: k.finish(o.id), materials };
 }
 
 // Yard slug without a cab: ballast, traction motors and a low hood.
 function yardSlug(o) {
-  const { L, centers, number, paint } = o, deck = 1.72, c = { ...o, deck, tank: { l: 4.6, h: .8, bottom: .42, res: 3 } };
+  const { L, centers, number, paint } = o, deck = 1.72, c = { ...o, deck, tank: { l: 4.6, h: .8, bottom: .42, res: 3, dry: true } };
   const materials = palette(paint), k = new Kit(materials), Z = s => L / 2 - s, w = 1.0, y1 = 2.95, a = 1.9, e = L - 1.9;
-  k.node('Carroceria', [0, 0, 0], () => {
+  k.node('Body', [0, 0, 0], () => {
     underframe(k, c); hood(k, Z(a), Z(e), w, deck, y1, { drop: .16, inset: .2 });
     k.sides(() => {
       doors(k, w, Z(a) - .1, Z(e) + .1, deck + .12, y1 - .3, 20, { latch: false, vents: [1, 2, 17, 18] }); sideRail(k, Z(1.35), Z(L - 1.35), deck, { x: 1.5 });
-      k.text('letter', 'NORFOLK SOUTHERN', [w + .078, 2.43, 1.2], .26, { track: .06, stretch: 1.12 }); k.text('letter', number, [w + .078, 2.43, Z(e) + 1.2], .3);
+      k.logo('letter', [w + .05, 2.4, .6], 3.6, { word: false }); k.text('letter', number, [w + .05, 2.43, Z(e) + 1.2], .3);
     });
     for (const z of spread(3, Z(a) - 2, Z(e) + 2)) { k.box('body', [0, y1 + .04, z], [1.4, .12, 2.2], { bevel: .03 }); fan(k, z, y1 + .1, .42, { high: .1 }); }
     for (const s of [1, -1]) k.at({ p: [0, 0, s > 0 ? Z(a) : Z(e)], r: [0, s > 0 ? 0 : Math.PI, 0] }, () => { noseBands(k, [{ a: [-w + .02, .004], b: [w - .02, .004], solid: [.38, .62] }], deck + .08, deck + .66, 4); for (const x of [-.1, .1]) lamp(k, x, y1 - .24, .06, .08); });
   });
-  const base = ft(13, 7); truckC(k, 'Truque_dianteiro', centers / 2, { d: 1.016, base, style: 'htc' }); truckC(k, 'Truque_traseiro', -centers / 2, { d: 1.016, base, style: 'htc', flip: true });
+  const base = ft(13, 7); truckC(k, 'Truck_front', centers / 2, { d: 1.016, base, style: 'htc' }); truckC(k, 'Truck_rear', -centers / 2, { d: 1.016, base, style: 'htc', flip: true });
   couplers(k, L);
   return { model: k.finish(o.id), materials };
 }

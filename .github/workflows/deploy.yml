@@ -1,4 +1,4 @@
-name: Publicar NS Trains
+name: Publish NS Trains
 on:
   push:
     branches: [main]

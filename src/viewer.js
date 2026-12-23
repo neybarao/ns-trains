@@ -7,15 +7,15 @@ export const lenses = { persp: 24, flat: 1.5 };
 
 // Turn 0 looks at the front of the model and 90 at its left side.
 export const angles = {
-  'three-front': { label: '3/4 frente', turn: 38, tilt: 13, lens: 'persp' },
-  'three-back': { label: '3/4 traseira', turn: 142, tilt: 13, lens: 'persp' },
-  'side-left': { label: 'Lateral, frente à esquerda', turn: 90, tilt: 0, lens: 'flat' },
-  'side-right': { label: 'Lateral, frente à direita', turn: -90, tilt: 0, lens: 'flat' },
-  front: { label: 'Frente', turn: 0, tilt: 0, lens: 'flat' },
-  back: { label: 'Traseira', turn: 180, tilt: 0, lens: 'flat' },
-  top: { label: 'Topo', turn: 90, tilt: 90, lens: 'flat' },
-  high: { label: 'Aérea', turn: 48, tilt: 38, lens: 'persp' },
-  low: { label: 'Rente ao trilho', turn: 26, tilt: 2, lens: 'persp' },
+  'three-front': { label: '3/4 front', turn: 38, tilt: 13, lens: 'persp' },
+  'three-back': { label: '3/4 rear', turn: 142, tilt: 13, lens: 'persp' },
+  'side-left': { label: 'Side, facing left', turn: 90, tilt: 0, lens: 'flat' },
+  'side-right': { label: 'Side, facing right', turn: -90, tilt: 0, lens: 'flat' },
+  front: { label: 'Front', turn: 0, tilt: 0, lens: 'flat' },
+  back: { label: 'Rear', turn: 180, tilt: 0, lens: 'flat' },
+  top: { label: 'Top', turn: 90, tilt: 90, lens: 'flat' },
+  high: { label: 'Aerial', turn: 48, tilt: 38, lens: 'persp' },
+  low: { label: 'Rail level', turn: 26, tilt: 2, lens: 'persp' },
 };
 
 // Extreme points of the model in many directions: enough to frame it exactly.
@@ -125,7 +125,7 @@ export function createViewer(canvas, { onChange = () => {}, onLost = () => {}, o
   function shoot(longSide, background, format = view.format ?? width / height, margin) {
     if (goal) { Object.assign(view, goal); goal = null; }
     const aspect = aspectOf(format), W = Math.round(aspect >= 1 ? longSide : longSide * aspect), H = Math.round(aspect >= 1 ? longSide / aspect : longSide), out = document.createElement('canvas'); out.width = W; out.height = H;
-    const x = out.getContext('2d'); if (!x || !out.width) throw new Error('tamanho'); x.imageSmoothingQuality = 'high'; background?.(x, W, H);
+    const x = out.getContext('2d'); if (!x || !out.width) throw new Error('size'); x.imageSmoothingQuality = 'high'; background?.(x, W, H);
     const scale = longSide <= 3840 ? 2 : 1, limit = Math.min(2048, renderer.capabilities.maxTextureSize), tile = Math.floor(limit / scale);
     place(aspect, margin ?? (format === 'tight' ? 1.02 : 1.08)); renderer.setPixelRatio(1);
     for (let ty = 0; ty < H; ty += tile) for (let tx = 0; tx < W; tx += tile) {

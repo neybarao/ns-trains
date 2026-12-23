@@ -5,7 +5,21 @@ const TAU = Math.PI * 2;
 
 // Hood section: flat walls, a folded shoulder and a flat roof.
 export function hood(k, z0, z1, w, y0, y1, { drop = .22, inset = .3, role = 'body' } = {}) {
-  k.extrude(role, mirrorOutline([[w, y0], [w, y1 - drop], [w - inset * .28, y1 - drop * .28], [w - inset, y1]].reverse()), z1, z0, { bevel: .018, crease: .9 });
+  const half = q => [[w + q, y0], [w + q, y1 - drop], [w - inset * .28 + q, y1 - drop * .28 + q], [w - inset, y1 + q]];
+  k.extrude(role, mirrorOutline(half(0).reverse()), z1, z0, { bevel: .018, crease: .9 });
+  // Bolted joint straps at both ends, a riveted foot angle and roof edges.
+  for (const z of [z0 - .045, z1 + .045]) { k.extrude(role, mirrorOutline(half(.007).reverse()), z - .035, z + .035, { bevel: .003, crease: .9 }); k.sides(() => { k.rivets(role, [w + .007, y0 + .1, z], [w + .007, y1 - drop - .06, z], [1, 0, 0], { gap: .17 }); k.rivets(role, [w - inset - .05, y1 + .007, z], [.1, y1 + .007, z], [0, 1, 0], { gap: .2 }); }); }
+  k.sides(() => { k.box(role, [w + .02, y0 + .03, (z0 + z1) / 2], [.05, .05, z0 - z1 - .04], { bevel: .006 }); k.rivets(role, [w + .006, y0 + .09, z0 - .2], [w + .006, y0 + .09, z1 + .2], [1, 0, 0], { gap: .3 }); k.rivets(role, [w - inset - .06, y1, z0 - .2], [w - inset - .06, y1, z1 + .2], [0, 1, 0], { gap: .26 });
+    for (const z of spread(Math.max(2, Math.round((z0 - z1) / 2.4)), z0 - .4, z1 + .4)) lug(k, [w - inset * .55, y1 - drop * .12, z], role); });
+}
+
+// Lifting eye welded to a roof edge.
+export const lug = (k, [x, y, z], role = 'body') => { k.box(role, [x, y + .008, z], [.1, .016, .14], { bevel: .004 }); k.pipe(role, [[x, y, z - .045], [x, y + .075, z - .03], [x, y + .075, z + .03], [x, y, z + .045]], .012, { bend: .03, n: 7 }); };
+
+// Removable roof hatch with a bolted rim and lifting eyes.
+export function hatch(k, z, y, w, l, { role = 'body', high = .05 } = {}) {
+  k.box(role, [0, y + .01, z], [w + .09, .02, l + .09], { bevel: .005 }); k.box(role, [0, y + high / 2 + .01, z], [w, high, l], { bevel: .014 });
+  k.sides(() => { k.rivets(role, [w / 2 + .023, y + .02, z - l / 2], [w / 2 + .023, y + .02, z + l / 2], [0, 1, 0], { gap: .15 }); for (const q of [-1, 1]) { k.rivets(role, [.08, y + .02, z + q * (l / 2 + .023)], [w / 2 - .05, y + .02, z + q * (l / 2 + .023)], [0, 1, 0], { gap: .15 }); lug(k, [w / 2 - .12, y + high + .01, z + q * (l / 2 - .14)], role); } });
 }
 
 // Row of access doors with hinges, latches and lifting handles.
@@ -14,6 +28,7 @@ export function doors(k, x, z0, z1, y0, y1, n, { role = 'body', latch = true, ve
   for (const i of range(n)) {
     const z = z0 - w * (i + .5);
     k.box(role, [x + .007, (y0 + y1) / 2, z], [.02, y1 - y0, w - .028], { bevel: .007 });
+    if (w > .3) { const dh = y1 - y0, m = (y0 + y1) / 2; for (const q of [-1, 1]) k.studs(role, [[x + .018, y0 + .045, z + q * (w / 2 - .05)], [x + .018, y1 - .045, z + q * (w / 2 - .05)]], [1, 0, 0], .008); if (dh > 1) { k.box(role, [x + .018, m + .02, z], [.012, .045, w - .16], { bevel: .005 }); k.box('gear', [x + .03, m - .1, z + (i % 2 ? 1 : -1) * (w / 2 - .075)], [.018, .13, .022], { bevel: .005 }); } }
     if (latch) for (const y of [y0 + (y1 - y0) * .22, y0 + (y1 - y0) * .8]) {
       k.box(role, [x + .022, y, z + (i % 2 ? 1 : -1) * (w / 2 - .075)], [.016, .075, .05], { bevel: .005 });
       k.bar('gear', [x + .026, y, z + (i % 2 ? 1 : -1) * (w / 2 - .075)], [x + .038, y, z + (i % 2 ? 1 : -1) * (w / 2 - .075)], .012, { n: 8 });
@@ -39,18 +54,21 @@ export function grille(k, { p, r = [0, 0, 0], size: [h, l], bars = 20, posts = 3
     for (const z of spread(bars, -l / 2 + .03, l / 2 - .03)) k.box('grille', [.012, 0, z], [.03, h - .03, fine ? .008 : l / bars * .32], { bevel: 0, r: [0, .35, 0] });
     for (const y of spread(4, -h / 2 + .06, h / 2 - .06)) k.box('grille', [.006, y, 0], [.012, .01, l - .03], { bevel: 0 });
     for (const z of spread(posts + 1, -l / 2, l / 2)) k.box(frame, [.018, 0, z], [.05, h + .05, .05], { bevel: .008 });
-    for (const y of [-h / 2, h / 2]) k.box(frame, [.018, y, 0], [.05, .05, l + .05], { bevel: .008 });
+    for (const y of [-h / 2, h / 2]) { k.box(frame, [.018, y, 0], [.05, .05, l + .05], { bevel: .008 }); k.rivets(frame, [.043, y, -l / 2], [.043, y, l / 2], [1, 0, 0], { gap: .22, r: .008 }); }
   });
 }
 
-// Roof fan with a pressed shroud, blades and wire guard.
-export function fan(k, z, y, r, { x = 0, high = .17, role = 'body' } = {}) {
-  k.lathe(role, [[r + .07, -.03], [r + .07, high * .3], [r + .02, high * .85], [r + .005, high], [r - .03, high], [r - .03, .02]], [x, y, z], [0, 1, 0], 40);
-  k.lathe('cavity', [[r - .02, .012], [0, .012]], [x, y, z], [0, 1, 0], 32);
-  k.lathe('gear', [[r * .3, .02], [r * .3, high * .62], [r * .22, high * .74], [0, high * .74]], [x, y, z], [0, 1, 0], 24);
-  for (const i of range(8)) k.at({ p: [x, y + high * .4, z], r: [0, i / 8 * TAU, 0] }, () => k.box('gear', [r * .62, 0, 0], [r * .66, .012, r * .3], { r: [.5, 0, 0], bevel: .003 }));
-  for (const q of [.34, .56, .78]) k.lathe(role, [[r * q + .006, high * .95], [r * q + .006, high * .95 + .012], [r * q - .006, high * .95 + .012], [r * q - .006, high * .95], [r * q + .006, high * .95]], [x, y, z], [0, 1, 0], 36);
-  for (const i of range(4)) k.at({ p: [x, y + high + .004, z], r: [0, i / 4 * Math.PI + .3, 0] }, () => k.box(role, [0, 0, 0], [2 * r, .01, .022], { bevel: 0 }));
+// Roof fan: flanged shroud, twisted blades on a motor hub and a wire guard.
+export function fan(k, z, y, r, { x = 0, high = .17, role = 'body', blades = 10 } = {}) {
+  k.lathe(role, [[r + .12, 0], [r + .12, .012], [r + .075, .016], [r + .07, high * .3], [r + .02, high * .85], [r + .005, high], [r - .025, high], [r - .03, high * .8], [r - .03, .0]], [x, y, z], [0, 1, 0], 56);
+  k.studs(role, range(18).map(i => [x + Math.cos(i * TAU / 18) * (r + .1), y + .012, z + Math.sin(i * TAU / 18) * (r + .1)]), [0, 1, 0], .01);
+  k.lathe('cavity', [[r - .02, .006], [0, .006]], [x, y, z], [0, 1, 0], 32);
+  k.lathe('gear', [[r * .27, .01], [r * .27, high * .6], [r * .24, high * .72], [r * .1, high * .78], [0, high * .78]], [x, y, z], [0, 1, 0], 28);
+  for (const i of range(blades)) k.at({ p: [x, y + high * .38, z], r: [0, i / blades * TAU, 0] }, () => { const w = r * .17, a = .75, b = .32, R = r * .24, Q = r - .045, sec = (q, t, l) => [[q, l * Math.sin(t) + .004, l * Math.cos(t)], [q, .012, 0], [q, -l * Math.sin(t) + .004, -l * Math.cos(t)], [q, -l * Math.sin(t) - .004, -l * Math.cos(t)], [q, .002, 0], [q, l * Math.sin(t) - .004, l * Math.cos(t)]]; k.loft('gear', [sec(R, a, w * .75), sec((R + Q) / 2, (a + b) / 2, w), sec(Q, b, w * 1.05)], { crease: .7 }); });
+  // The guard: concentric rings carried by eight dished spokes.
+  for (const q of [.2, .36, .52, .68, .84]) k.lathe(role, range(7).map(i => { const a = -i / 6 * TAU; return [r * q + Math.cos(a) * .006, high + .028 - q * q * .03 + Math.sin(a) * .006]; }).reverse(), [x, y, z], [0, 1, 0], 44);
+  for (const i of range(8)) { const a = i / 8 * TAU + .2, c = Math.cos(a), t = Math.sin(a); k.pipe(role, [[x + c * r * .12, y + high + .03, z + t * r * .12], [x + c * r * .6, y + high + .02, z + t * r * .6], [x + c * (r + .015), y + high * .92, z + t * (r + .015)]], .007, { bend: .1, n: 5 }); }
+  k.lathe(role, [[r * .14, 0], [r * .14, .012], [0, .014]], [x, y + high + .024, z], [0, 1, 0], 20);
 }
 
 // Five chime horn, bell-mouths forward with two facing back.
@@ -59,6 +77,18 @@ export function horn(k, x, y, z) {
   k.box('gear', [x, y + .16, z], [.46, .035, .05], { bevel: .008 });
   [[-.2, .3, 1], [-.1, .38, 1], [0, .44, 1], [.1, .34, -1], [.2, .4, -1]].forEach(([dx, l, s], i) => k.lathe('gear', [[.035, 0], [.03, .02], [.018, .05], [.022, l * .6], [.036, l * .86], [.068, l], [.06, l], [.03, l * .86], [0, l * .8]], [x + dx, y + .2 + (i % 2) * .03, z - s * .06], [0, 0, s], 18));
 }
+// Cab furniture seen through the glass: seats, desks, screens and the bulkhead.
+export function interior(k, { w, floor, ceiling, front, rear }) {
+  const mid = (front + rear) / 2, l = front - rear;
+  k.box('inside', [0, floor + .01, mid], [2 * w - .1, .02, l], { bevel: 0 }); k.box('inside', [0, ceiling - .012, mid], [2 * w - .16, .02, l - .1], { bevel: 0 }); k.box('lens', [0, ceiling - .03, mid], [.5, .02, .16], { bevel: .004 });
+  k.box('inside', [0, (floor + ceiling) / 2, rear + .03], [2 * w - .12, ceiling - floor, .04], { bevel: 0 }); for (const x of spread(4, -w * .66, w * .66)) k.box('inside', [x, floor + .95, rear + .075], [w * .4, 1.5, .06], { bevel: .012 }); k.bar('red', [w - .3, floor + .3, rear + .2], [w - .3, floor + .75, rear + .2], .07, { n: 14 });
+  for (const x of [-w * .56, w * .56]) {
+    const z = mid - .12; k.box('seat', [x, floor + .52, z], [.5, .13, .5], { bevel: .05 }); k.box('seat', [x, floor + .92, z - .27], [.48, .72, .12], { r: [-.12, 0, 0], bevel: .05 }); k.box('seat', [x, floor + 1.4, z - .33], [.3, .2, .1], { r: [-.12, 0, 0], bevel: .04 }); k.bar('gear', [x, floor, z], [x, floor + .48, z], .05, { n: 12 }); for (const o of [-.29, .29]) k.box('seat', [x + o, floor + .74, z - .02], [.07, .05, .36], { bevel: .02 });
+    // Desk with a pair of displays, the way both seats look on NS road units.
+    k.box('inside', [x, floor + .62, front - .32], [.95, 1.2, .5], { bevel: .05 }); k.box('seat', [x, floor + 1.24, front - .36], [.9, .05, .44], { r: [.25, 0, 0], bevel: .015 }); for (const o of [-.23, .23]) { k.box('seat', [x + o, floor + 1.42, front - .24], [.38, .28, .06], { r: [-.18, 0, 0], bevel: .012 }); k.box('screen', [x + o, floor + 1.42, front - .275], [.32, .22, .01], { r: [-.18, 0, 0], bevel: 0 }); } for (const o of [-.3, -.18, .28]) k.bar('steel', [x + o, floor + 1.26, front - .42], [x + o + .02, floor + 1.38, front - .47], .012, { n: 7 });
+  }
+}
+
 export const antenna = (k, x, y, z) => { k.lathe('accent', [[0, .1], [.05, .095], [.1, .07], [.13, .03], [.135, 0]].reverse(), [x, y, z], [0, 1, 0], 24); };
 export const shark = (k, x, y, z) => k.extrude('accent', soften([[z - .09, y], [z + .1, y], [z - .02, y + .13], [z - .08, y + .13]], .015), x - .012, x + .012, { plane: 'x', bevel: .004 });
 
@@ -71,7 +101,7 @@ export function lamp(k, x, y, z, r = .09, { housing = 'body', deep = .07 } = {})
 
 export function numberBoard(k, number, p, { w = .6, h = .2, r = [0, 0, 0] } = {}) {
   k.at({ p, r }, () => {
-    k.box('body', [0, 0, -.03], [w + .05, h + .05, .08], { bevel: .015 }); k.box('board', [0, 0, .012], [w, h, .008], { bevel: .003 });
+    k.box('body', [0, 0, -.03], [w + .05, h + .05, .08], { bevel: .015 }); k.box('board', [0, 0, .012], [w, h, .008], { bevel: .003 }); k.box('hose', [0, h / 2 + .012, .014], [w + .04, .02, .022], { bevel: .004 }); k.box('hose', [0, -h / 2 - .012, .014], [w + .04, .02, .022], { bevel: .004 });
     k.text('mark', number, [0, 0, .0175], h * .66, { out: [0, 0, 1] });
   });
 }
@@ -112,18 +142,29 @@ export function underframe(k, c) {
     if (c.stripe !== false) k.box('accent', [wide + .002, deck - .035, mid], [.004, .035, z0 - z1 - .04], { bevel: 0 });
     for (const z of spread(Math.round((z0 - z1) / 1.1), z0 - .4, z1 + .4)) k.box('frame', [wide - .32, deck - .16, z], [.55, .2, .02], { bevel: .003 });
     k.pipe('gear', [[wide - .13, deck - sill - .07, z0 - 1], [wide - .13, deck - sill - .07, z1 + 1]], .022, { bend: 0 }); k.pipe('gear', [[wide - .2, deck - sill - .05, z0 - .6], [wide - .2, deck - sill - .05, z1 + .6]], .03, { bend: 0 });
+    // Sill hardware: bracket studs, clamps, boxes, jacking pads and rerailer.
+    k.rivets('body', [wide, deck - .12, z0 - .15], [wide, deck - .12, z1 + .15], [1, 0, 0], { gap: .42, r: .011 }); k.rivets('body', [wide, deck - sill + .04, z0 - .15], [wide, deck - sill + .04, z1 + .15], [1, 0, 0], { gap: .42, r: .011 });
+    for (const z of spread(Math.round((z0 - z1) / 1.3), z0 - 1.2, z1 + 1.2)) k.box('gear', [wide - .165, deck - sill - .055, z], [.19, .1, .035], { bevel: .006 });
+    k.pipe('hose', [[wide - .27, deck - sill - .02, z0 - .5], [wide - .27, deck - sill - .02, z1 + .5]], .024, { bend: 0 }); k.pipe('gear', [[wide - .09, deck - sill - .035, z0 - 2.2], [wide - .09, deck - sill - .035, 0], [wide - .09, deck - sill - .12, -.15], [wide - .09, deck - sill - .12, z1 + 2.4]], .013, { bend: .08 });
+    for (const o of [-1, 1]) { const zj = o * (c.centers / 2 - 2.35 > 2.2 ? c.centers / 2 - 2.35 : 2.2); k.box('frame', [wide - .2, deck - sill - .1, zj], [.42, .16, .34], { bevel: .02 }); k.studs('gear', [[-.12, -.05], [.12, -.05], [-.12, .05], [.12, .05]].map(([a, b]) => [wide + .01, deck - sill - .1 + b, zj + a]), [1, 0, 0], .014); }
+    k.box('gear', [wide - .12, deck - sill - .14, z0 - 1.55], [.2, .22, .3], { bevel: .02 }); k.box('gear', [wide - .12, deck - sill - .13, z1 + 1.7], [.2, .2, .42], { bevel: .02 }); k.studs('gear', [[.11, .08], [-.11, .08], [.11, -.08], [-.11, -.08]].map(([a, b]) => [wide - .02, deck - sill - .14 + b, z0 - 1.55 + a]), [1, 0, 0], .01);
     if (tank) {
       const { z = 0, l, h = .95, bottom = .3 } = tank, top = bottom + h;
+      // Tank straps, weld seams, vent line and a drain sump.
+      for (const e of spread(Math.max(3, Math.round(l / 1.5)), -l * .42, l * .42)) { k.box('frame', [wide - .024, top - .36, z + e], [.018, h * .48, .07], { bevel: .004 }); k.studs('gear', [[wide - .014, top - .16, z + e], [wide - .014, top - .56, z + e]], [1, 0, 0], .012); }
+      k.pipe('gear', [[wide - .3, top - .02, z - l * .38], [wide - .3, top + .16, z - l * .38], [wide - .3, top + .16, z - l * .44], [wide - .3, top - .04, z - l * .44]], .022, { bend: .05 });
       if (tank.res !== false) {
         const rl = tank.res ?? l * .52;
         k.lathe('frame', [[0, -rl / 2], [.12, -rl / 2 + .02], [.165, -rl / 2 + .08], [.165, rl / 2 - .08], [.12, rl / 2 - .02], [0, rl / 2]], [wide - .22, top + .19, z + (tank.resAt ?? 0)], [0, 0, 1], 24);
         for (const e of [-.32, .32]) k.box('frame', [wide - .22, top + .2, z + (tank.resAt ?? 0) + rl * e], [.35, .36, .04], { bevel: .006 });
       }
-      // Filler, sight gauge and emergency cut-off.
-      k.bar('red', [wide - .06, top - .16, z + l * .32], [wide + .015, top - .16, z + l * .32], .045, { n: 16 });
-      k.lathe('gear', [[.085, 0], [.085, .05], [.06, .07], [0, .07]], [wide - .06, top - .14, z + l * .22], [1, 0, 0], 20);
-      k.box('gear', [wide - .02, top - .3, z + l * .12], [.02, .34, .06], { bevel: .004 }); k.text('letter', 'FUEL', [wide + .001, top - .5, z + l * .22], .05);
-      k.text('letter', 'DIESEL ' + (tank.gallons ? tank.gallons + ' GAL' : ''), [wide + .001, top - .58, z + l * .22], .035);
+      // Filler, sight gauge and emergency cut-off. Slugs burn no fuel.
+      if (!tank.dry) {
+        k.bar('red', [wide - .06, top - .16, z + l * .32], [wide + .015, top - .16, z + l * .32], .045, { n: 16 });
+        k.lathe('gear', [[.085, 0], [.085, .05], [.06, .07], [0, .07]], [wide - .06, top - .14, z + l * .22], [1, 0, 0], 20);
+        k.box('gear', [wide - .02, top - .3, z + l * .12], [.02, .34, .06], { bevel: .004 }); k.text('letter', 'FUEL', [wide + .001, top - .5, z + l * .22], .05);
+        k.text('letter', 'DIESEL ' + (tank.gallons ? tank.gallons + ' GAL' : ''), [wide + .001, top - .58, z + l * .22], .035);
+      }
     }
   });
   if (tank) {
@@ -141,6 +182,10 @@ export function underframe(k, c) {
     k.box('accent', [0, deck - .115, z + .03], [2.1, .05, .02], { bevel: .004 });
     const lip = c.plow === false ? .34 : .13;
     k.loft('body', [[[-1.5, .84, z + .05], [1.5, .84, z + .05], [1.5, .84, z + .02], [-1.5, .84, z + .02]], [[-1.5, lip + .22, z + .12], [1.5, lip + .22, z + .12], [1.5, lip + .22, z + .09], [-1.5, lip + .22, z + .09]], [[-1.42, lip, z + .24], [1.42, lip, z + .24], [1.42, lip, z + .21], [-1.42, lip, z + .21]]], { crease: .2 });
+    // Bolted end plate, plough ribs and hoops, front step and drawgear pocket.
+    for (const y of [deck - .16, .92]) k.rivets('body', [-1.04, y, z + .025], [1.04, y, z + .025], [0, 0, 1], { gap: .16, r: .013 }); k.rivets('body', [-1.4, .8, z + .052], [-.4, .8, z + .052], [0, 0, 1], { gap: .2, r: .013 }); k.rivets('body', [.4, .8, z + .052], [1.4, .8, z + .052], [0, 0, 1], { gap: .2, r: .013 });
+    for (const x of [-1.25, -.75, .75, 1.25]) k.loft('body', [[[x - .012, .8, z + .02], [x + .012, .8, z + .02], [x + .012, .8, z - .12], [x - .012, .8, z - .12]], [[x - .012, lip + .05, z + .2], [x + .012, lip + .05, z + .2], [x + .012, lip + .1, z + .02], [x - .012, lip + .1, z + .02]]], { crease: .2 }); for (const x of [-1.0, 1.0]) k.pipe('rail', [[x - .2, .7, z + .07], [x - .2, .72, z + .15], [x + .2, .72, z + .15], [x + .2, .7, z + .07]], .013, { bend: .04, n: 7 });
+    k.box('deck', [0, deck + .034, z + .1], [1.8, .01, .17], { bevel: 0 });
     k.box('cavity', [0, .876, z + .03], [.52, .44, .05], { bevel: .01 }); k.box('frame', [0, 1.13, z + .06], [.62, .06, .16], { bevel: .01 }); k.box('frame', [0, .63, z + .1], [.62, .05, .22], { bevel: .01 });
     k.sides(s => {
       k.box('frame', [.29, .876, z + .06], [.05, .5, .14], { bevel: .01 });
@@ -148,7 +193,7 @@ export function underframe(k, c) {
       const x0 = 1.08, x1 = wide + .01, n = 4, zc = z - .3, dl = .58;
       for (const o of [-dl / 2, dl / 2]) k.extrude('body', [[x0, .42], [x1, .42], [x1, .62], [x1, deck - .3], [x1 - .02, deck], [x0, deck]], zc + o - .012, zc + o + .012, { bevel: .003 });
       k.box('body', [x0, (deck + .42) / 2, zc], [.02, deck - .42, dl], { bevel: .003 });
-      for (const i of range(n)) { const y = .45 + i * (deck - .45) / n; k.box('deck', [(x0 + x1) / 2 + .0, y, zc], [x1 - x0, .025, dl], { bevel: .004 }); k.box('safety', [x1 - .012, y, zc], [.03, .034, dl - .02], { bevel: .005 }); }
+      for (const i of range(n)) { const y = .45 + i * (deck - .45) / n; k.box('deck', [(x0 + x1) / 2 + .0, y, zc], [x1 - x0, .025, dl], { bevel: .004 }); k.box('safety', [x1 - .012, y, zc], [.03, .034, dl - .02], { bevel: .005 }); k.box('frame', [(x0 + x1) / 2, y - .035, zc], [x1 - x0 - .02, .05, .03], { bevel: .004 }); k.studs('gear', [[x1, y - .03, zc - dl / 2 + .012], [x1, y - .03, zc + dl / 2 - .012]], [1, 0, 0], .01); } k.lathe('lens', [[.03, 0], [.02, .012], [0, .015]], [x0 + .012, deck - .3, zc], [1, 0, 0], 12);
       // Step grabs become the end handrail.
       for (const o of [-dl / 2 + .02, dl / 2 - .02]) k.pipe('safety', [[x1 + .012, .62, zc + o], [x1 + .025, .75, zc + o], [x1 + .025, deck + .75, zc + o]], .016, { bend: .05 });
       k.pipe('rail', [[x1 + .025, deck + .74, zc + dl / 2 - .02], [x1 - .02, deck + 1.02, zc + dl / 2 + .02], [.62, deck + 1.05, z + .1], [.46, deck + 1.02, z + .13], [.46, deck + .02, z + .13]], .017, { bend: .1 });
@@ -166,7 +211,7 @@ export function underframe(k, c) {
   });
 }
 
-export const couplers = (k, L) => { coupler(k, 'Engate_dianteiro', L / 2, { face: 1 }); coupler(k, 'Engate_traseiro', -L / 2, { face: -1 }); };
+export const couplers = (k, L) => { coupler(k, 'Coupler_front', L / 2, { face: 1 }); coupler(k, 'Coupler_rear', -L / 2, { face: -1 }); };
 
 // Side handrail between two points along the walkway, following y.
 export function sideRail(k, z0, z1, deck, { x = 1.5, high = 1.05, low = false, step = 1.45, lift } = {}) {
@@ -175,7 +220,7 @@ export function sideRail(k, z0, z1, deck, { x = 1.5, high = 1.05, low = false, s
   k.pipe('rail', lift && z0 > lift.z ? [[x, y(z0) + high, z0], [x, y(z0) + high, lift.z + .1], [x, deck + high, lift.z - .22], [x, deck + high, z1]] : [[x, deck + high, z0], [x, deck + high, z1]], .017, { bend: .12 });
   if (low) k.pipe('rail', [[x, deck + high * .52, z0], [x, deck + high * .52, z1]], .012, { bend: 0 });
   for (const z of spread(n, z0 - .04, z1 + .04)) {
-    k.box('rail', [x, y(z) + high / 2, z], [.012, high, .045], { bevel: .003 }); k.box('rail', [x + .008, y(z) + .02, z], [.03, .1, .09], { bevel: .004 });
+    k.box('rail', [x, y(z) + high / 2, z], [.012, high, .045], { bevel: .003 }); k.box('rail', [x + .008, y(z) + .02, z], [.03, .1, .09], { bevel: .004 }); k.studs('gear', [[x + .023, y(z) + .02, z - .03], [x + .023, y(z) + .02, z + .03]], [1, 0, 0], .009);
     k.lathe('rail', [[0, -.028], [.026, -.02], [.03, 0], [.026, .02], [0, .028]], [x, y(z) + high, z], [0, 0, 1], 10);
   }
 }

@@ -71,7 +71,7 @@ export function createStudio(renderer, scene, { compact = false } = {}) {
 // Rails, ties and fastenings. Kept apart from the models: it is a stage prop
 // and only goes into an image when the person asks for it.
 export function buildTrack(length = 60) {
-  const track = new T.Group(); track.name = 'Trilho';
+  const track = new T.Group(); track.name = 'Track';
   const s = new T.Shape(); [[-.07, -.185], [.07, -.185], [.07, -.172], [.016, -.155], [.009, -.06], [.037, -.045], [.037, -.008], [.027, 0], [-.027, 0], [-.037, -.008], [-.037, -.045], [-.009, -.06], [-.016, -.155], [-.07, -.172]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
   const rail = new T.ExtrudeGeometry(s, { depth: length, bevelEnabled: false }); rail.translate(0, 0, -length / 2);
   const steel = new T.MeshStandardMaterial({ color: 0x8d8a86, roughness: .38, metalness: .8 }), wood = new T.MeshStandardMaterial({ color: 0x6d645b, roughness: .95 }), iron = new T.MeshStandardMaterial({ color: 0x5b534b, roughness: .8, metalness: .4 });
