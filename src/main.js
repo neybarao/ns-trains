@@ -1,6 +1,7 @@
 import { modelFormats, exportModel } from './export-model.js';
 import { byId, fleet, groups } from './fleet/registry.js';
 import { sources } from './fleet/sources.js';
+import './theme.js';
 import { angles, createViewer } from './viewer.js';
 
 const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -62,13 +63,6 @@ function tab(name) {
   $('viewer').classList.toggle('to-export', name === 'export'); stage.classList.toggle('exporting', name === 'export'); crop.hidden = name !== 'export'; viewer?.set({ format: name === 'export' ? formats[state.format][1] : null, shadow: name === 'export' ? $('shadow').checked : true });
 }
 $('tabs').onclick = e => e.target.dataset.v && tab(e.target.dataset.v); $('tabs').onkeydown = e => { if (/Arrow(Left|Right)/.test(e.key)) { tab(state.tab === 'sheet' ? 'export' : 'sheet'); $(`tab-${state.tab}`).focus(); } };
-
-// Light or dark. Follows the system until the person picks one.
-const system = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
-function theme(v) { root.dataset.theme = v; const dark = v === 'dark'; $('theme').setAttribute('aria-pressed', dark); document.querySelector('meta[name=theme-color]').content = dark ? '#121314' : '#fafafa'; }
-const saved = () => { try { return localStorage.getItem('ns-theme'); } catch { return null; } };
-$('theme').onclick = () => { const v = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('ns-theme', v); } catch { /* Private windows may refuse storage. */ } theme(v); };
-system.addEventListener('change', () => { if (!saved()) theme(system.matches ? 'dark' : 'light'); }); theme(root.dataset.theme);
 
 // Exploded view: the button plays the whole move, the slider sets any point.
 $('explode').onclick = () => viewer?.open(viewer.view.explode > .02 ? 0 : 1); $('amount').oninput = e => viewer?.set({ explode: e.target.value / 100 }); $('show-names').onchange = e => viewer?.set({ labels: e.target.checked });
