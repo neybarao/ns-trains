@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hazmat placard generator · NS Trains</title>
+  <meta name="description" content="Every US hazmat placard as PNG or SVG, from 20 × 20 px, with ID numbers and the white square rail background.">
+  <meta name="theme-color" content="#fafafa">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('ns-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { document.documentElement.dataset.theme = 'light'; }</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0c0c'/%3E%3Cpath d='M7 9h18M7 14h18M7 19h18M7 24h18' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/placards/placards.css">
+</head>
+<body>
+  <a class="skip" href="#catalog">Skip to all placards</a>
+  <header class="top">
+    <h1><a href="../"><span class="logo" role="img" aria-label="Norfolk Southern"></span><span>Trains</span></a></h1>
+    <p>Hazmat placard generator</p>
+    <nav class="pages" aria-label="Pages"><a href="../">Trains</a><a href="./" aria-current="page">Placards</a></nav>
+    <button type="button" class="round" id="theme" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="moon" d="M16.5 11.8A7 7 0 0 1 8.2 3.5a7 7 0 1 0 8.3 8.3z"/><path class="sun" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M4.2 15.8l1.200-1.2M14.6 5.4l1.200-1.2"/></svg></button>
+  </header>
+  <main>
+    <section class="bench" id="maker" aria-label="Generator">
+      <div class="stage">
+        <div class="show" id="show"></div>
+        <div class="stage-head">
+          <div><h2 id="title"></h2><p id="subtitle"></p></div>
+          <div class="stepper">
+            <button type="button" id="prev" aria-label="Previous placard"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
+            <button type="button" id="next" aria-label="Next placard"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="actual" id="actual"><div id="actual-box"></div><span>Actual size</span></div>
+        <p class="status toast" id="status" role="status"></p>
+      </div>
+      <form class="panel" id="options" autocomplete="off">
+        <div class="pane">
+          <fieldset id="content"><legend>Content</legend>
+            <label class="field" id="words-box"><span>Words</span><select id="words"></select></label>
+            <label class="field" id="group-box"><span>Compatibility group</span><select id="group"></select></label>
+            <label class="field" id="number-box"><span>UN or NA number</span><input type="text" id="number" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" aria-describedby="hint"></label>
+            <label class="field" id="ink-box"><span>Flame</span><select id="ink"><option value="#000">Black</option><option value="#fff">White</option></select></label>
+            <div id="fumigant-box"><label class="field"><span>Fumigant</span><input type="text" id="fumigant" maxlength="24"></label><label class="field"><span>Date applied</span><input type="text" id="date" maxlength="12"></label><label class="field"><span>Time applied</span><input type="text" id="time" maxlength="8"></label><label class="field"><span>Ventilated on</span><input type="text" id="vented" maxlength="12"></label></div>
+            <label class="check" id="square-box"><input type="checkbox" id="square"><span>White square background</span></label>
+            <label class="check" id="edge-box"><input type="checkbox" id="edge"><span>Black outer edge</span></label>
+            <p class="note" id="hint" aria-live="polite"></p>
+          </fieldset>
+          <fieldset><legend>Size</legend><div class="chips" id="sizes"></div>
+            <label class="field"><span>Custom, 20 to 4096 px</span><input type="number" id="size" min="20" max="4096" step="1" inputmode="numeric" required></label></fieldset>
+          <fieldset><legend>Detail</legend><div class="chips" id="details"></div><p class="note" id="detail-note"></p></fieldset>
+          <fieldset><legend>Background</legend><div class="swatches three" id="backgrounds"></div></fieldset>
+          <div class="save"><button type="button" class="pill solid" id="png">Download PNG</button><button type="button" class="pill solid" id="svg">Download SVG</button></div>
+          <fieldset class="files"><legend>More</legend><div class="downloads"><button type="button" id="copy">Copy SVG<small>Paste into Figma</small></button><button type="button" id="all">All as ZIP<small id="all-note"></small></button></div><p class="note" id="rule">Layout rule: <a id="source" target="_blank" rel="noopener"></a></p></fieldset>
+        </div>
+      </form>
+    </section>
+    <section class="catalogue" id="catalog" aria-labelledby="cat-title">
+      <div class="cat-head"><h2 id="cat-title">All placards</h2><p>US placards from 49 CFR 172, plus the markings that go with them.</p></div>
+      <div class="filters"><input type="search" id="search" placeholder="Name, class or cargo" aria-label="Search placards"></div>
+      <div id="grid"></div><p id="empty" hidden>No placard matches that. Try a class number or a cargo.</p>
+    </section>
+  </main>
+  <footer><p>Independent study, not affiliated with Norfolk Southern. Layouts follow the text of 49 CFR 172, and screen colors are approximate. Use these for screens and documents, not for placarding a real shipment. Small versions are simplified and are not regulatory designs. Check the current rules before relying on any of it.</p></footer>
+  <script type="module" src="/src/placards/main.js"></script>
+</body>
+</html>
