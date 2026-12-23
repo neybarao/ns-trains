@@ -13,6 +13,7 @@ const roles = {
   gear: { color: 0x4b4743, rough: .7, metal: .35, skin: true },
   steel: { color: 0xa9abac, rough: .26, metal: .95 },
   wheel: { color: 0x5b5048, rough: .75, metal: .45, skin: true },
+  engine: { color: 0x858c89, rough: .5, metal: .25, skin: true },
   cavity: { color: 0x050506, rough: .95 },
   grille: { color: 0x25272a, rough: .6, metal: .4 },
   rail: { color: 0x1c1e20, rough: .45 },

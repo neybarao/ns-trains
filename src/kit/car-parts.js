@@ -25,9 +25,10 @@ export function chassis(k, c) {
   const { L, centers, d = .914, base = 1.778, end = .75, sill = 1.02, sillY = .84, body = 'body' } = c, zi = L / 2 - end;
   c.zi = zi;
   k.node('Underframe', [0, 0, 0], () => {
+    k.into((g, q) => Math.abs(g.z) > zi - .3 ? ['Draft_gear^', [0, 1.1, .5]] : c.brakes !== false && g.y < sill - .13 && Math.abs(g.x) > .2 && Math.abs(g.x) < .8 && q.x < 1 ? ['Air_brake_gear', [0, .45, 0]] : [c.centerSill === false ? 'Body_bolster' : 'Center_sill', [0, 1.1, 0]]);
     if (c.centerSill !== false) k.extrude(body, [[-.23, sillY - .16], [.23, sillY - .16], [.23, sillY - .14], [.17, sillY - .14], [.17, sill], [-.17, sill], [-.17, sillY - .14], [-.23, sillY - .14]], -zi - .3, zi + .3, { bevel: .004 });
     // Crossbearers, flange bolts, pipe clamps and the bolster covers.
-    const wide = (c.W ?? 3.2) / 2 - .2; for (const z of spread(Math.max(3, Math.round(centers / 3)), -centers / 2 + 1.9, centers / 2 - 1.9)) k.sides(() => { k.box(body, [wide / 2 + .1, sill - .09, z], [wide - .2, .16, .018], { bevel: .003 }); k.box(body, [wide / 2 + .1, sill - .175, z], [wide - .2, .014, .13], { bevel: .003 }); k.studs('gear', [[.27, sill - .07, z + .01], [.27, sill - .13, z + .01], [wide - .1, sill - .07, z + .01], [wide - .1, sill - .13, z + .01]], [0, 0, 1], .013); });
+    const wide = (c.W ?? 3.2) / 2 - .2; if (c.centerSill !== false) for (const z of spread(Math.max(3, Math.round(centers / 3)), -centers / 2 + 1.9, centers / 2 - 1.9)) k.sides(() => { k.box(body, [wide / 2 + .1, sill - .09, z], [wide - .2, .16, .018], { bevel: .003 }); k.box(body, [wide / 2 + .1, sill - .175, z], [wide - .2, .014, .13], { bevel: .003 }); k.studs('gear', [[.27, sill - .07, z + .01], [.27, sill - .13, z + .01], [wide - .1, sill - .07, z + .01], [wide - .1, sill - .13, z + .01]], [0, 0, 1], .013); });
     if (c.centerSill !== false) k.sides(() => { k.rivets('gear', [.17, sill - .05, centers / 2 - .7], [.17, sill - .05, -centers / 2 + .7], [1, 0, 0], { gap: .5, r: .012 }); });
     k.ends(() => {
       // Striker, uncoupling lever, brake pipe and body bolster.
@@ -47,7 +48,7 @@ export function chassis(k, c) {
     }
   });
   if (c.trucks !== false) { const a = freightTruck(k, 'Truck_A', centers / 2, { d, base }); k.copy(a, 'Truck_B', [0, 0, -centers / 2], [0, Math.PI, 0]); }
-  const a = coupler(k, 'Coupler_A', L / 2, { draft: .7 }); k.copy(a, 'Coupler_B', [0, .876, -L / 2], [0, Math.PI, 0]);
+  const a = coupler(k, 'Coupler_A', L / 2, { draft: .7 }); a.userData.shift = [0, 1.1, 1.3]; k.copy(a, 'Coupler_B', [0, .876, -L / 2], [0, Math.PI, 0]).userData.shift = [0, 1.1, -1.3];
 }
 
 // Reporting marks and the weight block. They start at the left end of each

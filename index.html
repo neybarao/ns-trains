@@ -23,6 +23,7 @@
       <div class="stage" id="stage">
         <canvas id="canvas" tabindex="0" role="img" aria-label="3D model"></canvas>
         <div class="crop" id="crop" hidden></div>
+        <canvas id="names" aria-hidden="true"></canvas>
         <div class="stage-head">
           <div><h2 id="title"></h2><p id="subtitle"></p></div>
           <div class="stepper">
@@ -34,6 +35,8 @@
         <div class="stage-foot">
           <div class="seg" role="group" aria-label="Finish" id="finish"><button type="button" data-v="ns">Livery</button><button type="button" data-v="clay">MTR white</button></div>
           <label class="check"><input type="checkbox" id="track" checked><span>Track</span></label>
+          <div class="spread"><button type="button" id="explode" aria-pressed="false">Explode</button><input type="range" id="amount" min="0" max="100" value="0" aria-label="Distance between parts, in percent"></div>
+          <label class="check" id="names-box" hidden><input type="checkbox" id="show-names" checked><span>Names</span></label>
           <div class="zoom"><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="fit">Fit</button><button type="button" id="in" aria-label="Zoom in">+</button></div>
         </div>
       </div>
@@ -51,7 +54,7 @@
           <fieldset><legend>Background</legend><div class="swatches" id="backgrounds"></div><label class="check"><input type="checkbox" id="shadow" checked><span>Ground shadow</span></label></fieldset>
           <fieldset><legend>Format</legend><div class="chips" id="formats"></div><div class="seg wide" role="group" aria-label="Longest side of the image" id="sizes"><button type="button" data-v="1920">1920 px</button><button type="button" data-v="3840">3840 px</button><button type="button" data-v="7680">7680 px</button></div></fieldset>
           <button type="button" class="pill solid" id="save-png">Download PNG</button>
-          <fieldset class="files"><legend>3D file</legend><div class="downloads" id="downloads"></div><p class="note">Only the model, in the chosen finish, without track. Parts come separate and named.</p></fieldset>
+          <fieldset class="files"><legend>3D file</legend><div class="downloads" id="downloads"></div><p class="note">Only the model, in the chosen finish, without track. Parts come separate and named, and the file keeps the exploded position you see. The GLB also carries an animation that opens and closes the model.</p></fieldset>
         </div>
       </div>
     </section>
@@ -61,7 +64,7 @@
       <div id="grid"></div><p id="empty" hidden>No model matches that. Try a locomotive number or what the car carries.</p>
     </section>
   </main>
-  <footer><p>Independent study, not affiliated with Norfolk Southern. The logo is a trademark of Norfolk Southern Corporation. Models were built from published dimensions; body details are an interpretation. The ≈ sign marks a value that is approximate or not confirmed in a primary source. Fleets change: this data is from December 2026.</p></footer>
+  <footer><p>Independent study, not affiliated with Norfolk Southern. The logo is a trademark of Norfolk Southern Corporation. Models were built from published dimensions; body details, internal equipment and the exploded views are an interpretation. The ≈ sign marks a value that is approximate or not confirmed in a primary source. Fleets change: this data is from December 2026.</p></footer>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

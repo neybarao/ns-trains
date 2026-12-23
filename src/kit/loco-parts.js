@@ -2,13 +2,16 @@ import { mirrorOutline, range, soften, spread } from './kit.js';
 import { airHose, coupler } from './running-gear.js';
 
 const TAU = Math.PI * 2;
+// How far each level rises in the exploded view, in metres.
+export const RISE = { frame: 2, engine: 2.2, hood: 4.6, roof: 5.6 };
 
-// Hood section: flat walls, a folded shoulder and a flat roof.
-export function hood(k, z0, z1, w, y0, y1, { drop = .22, inset = .3, role = 'body' } = {}) {
-  const half = q => [[w + q, y0], [w + q, y1 - drop], [w - inset * .28 + q, y1 - drop * .28 + q], [w - inset, y1 + q]];
-  k.extrude(role, mirrorOutline(half(0).reverse()), z1, z0, { bevel: .018, crease: .9 });
+// Hood section: an open channel with a folded shoulder and a flat roof.
+export function hood(k, z0, z1, w, y0, y1, { drop = .22, inset = .3, role = 'body', plate = [] } = {}) {
+  const half = q => [[w + q, y0], [w + q, y1 - drop], [w - inset * .28 + q, y1 - drop * .28 + q], [w - inset, y1 + q]], both = q => { const h = half(q); return [...h, ...h.slice().reverse().map(([x, y]) => [-x, y])]; }, shell = q => [...both(q), ...both(-.05).reverse()];
+  k.extrude(role, shell(0), z1, z0, { bevel: .018, crease: .9 });
+  for (const z of plate) k.part('Hood_ends^', [0, RISE.hood, 1.5], () => k.extrude(role, both(-.004), z - .03, z + .012, { bevel: .008, crease: .9 }));
   // Bolted joint straps at both ends, a riveted foot angle and roof edges.
-  for (const z of [z0 - .045, z1 + .045]) { k.extrude(role, mirrorOutline(half(.007).reverse()), z - .035, z + .035, { bevel: .003, crease: .9 }); k.sides(() => { k.rivets(role, [w + .007, y0 + .1, z], [w + .007, y1 - drop - .06, z], [1, 0, 0], { gap: .17 }); k.rivets(role, [w - inset - .05, y1 + .007, z], [.1, y1 + .007, z], [0, 1, 0], { gap: .2 }); }); }
+  for (const z of [z0 - .045, z1 + .045]) { k.extrude(role, shell(.007), z - .035, z + .035, { bevel: .003, crease: .9 }); k.sides(() => { k.rivets(role, [w + .007, y0 + .1, z], [w + .007, y1 - drop - .06, z], [1, 0, 0], { gap: .17 }); k.rivets(role, [w - inset - .05, y1 + .007, z], [.1, y1 + .007, z], [0, 1, 0], { gap: .2 }); }); }
   k.sides(() => { k.box(role, [w + .02, y0 + .03, (z0 + z1) / 2], [.05, .05, z0 - z1 - .04], { bevel: .006 }); k.rivets(role, [w + .006, y0 + .09, z0 - .2], [w + .006, y0 + .09, z1 + .2], [1, 0, 0], { gap: .3 }); k.rivets(role, [w - inset - .06, y1, z0 - .2], [w - inset - .06, y1, z1 + .2], [0, 1, 0], { gap: .26 });
     for (const z of spread(Math.max(2, Math.round((z0 - z1) / 2.4)), z0 - .4, z1 + .4)) lug(k, [w - inset * .55, y1 - drop * .12, z], role); });
 }
@@ -79,6 +82,9 @@ export function horn(k, x, y, z) {
 }
 // Cab furniture seen through the glass: seats, desks, screens and the bulkhead.
 export function interior(k, { w, floor, ceiling, front, rear }) {
+  k.part('Cab_interior', [0, RISE.engine, k.cabShift ?? 1.4], () => furnish(k, { w, floor, ceiling, front, rear }));
+}
+function furnish(k, { w, floor, ceiling, front, rear }) {
   const mid = (front + rear) / 2, l = front - rear;
   k.box('inside', [0, floor + .01, mid], [2 * w - .1, .02, l], { bevel: 0 }); k.box('inside', [0, ceiling - .012, mid], [2 * w - .16, .02, l - .1], { bevel: 0 }); k.box('lens', [0, ceiling - .03, mid], [.5, .02, .16], { bevel: .004 });
   k.box('inside', [0, (floor + ceiling) / 2, rear + .03], [2 * w - .12, ceiling - floor, .04], { bevel: 0 }); for (const x of spread(4, -w * .66, w * .66)) k.box('inside', [x, floor + .95, rear + .075], [w * .4, 1.5, .06], { bevel: .012 }); k.bar('red', [w - .3, floor + .3, rear + .2], [w - .3, floor + .75, rear + .2], .07, { n: 14 });
@@ -129,8 +135,11 @@ export const grab = (k, a, b, stand, role = 'rail', r = .012) => k.pipe(role, [a
 
 // Underframe, pilots, steps, tank and piping shared by all road units.
 export function underframe(k, c) {
+  k.part('Underframe', [0, RISE.frame, 0], () => frame(k, c));
+}
+function frame(k, c) {
   const { L, deck, tank, wide = 1.53, front = .62, back = .62, sill = .26 } = c, zf = L / 2 - front, zb = -L / 2 + back;
-  const shut = .95; // the walkway stops at the step wells
+  const box = (k, fn) => k.part(tank.dry ? 'Center_tank' : 'Fuel_tank', [0, 0, 0], fn), shut = .95; // the walkway stops at the step wells
   k.box('frame', [0, deck - .03, (zf + zb) / 2], [2 * wide - .84, .06, zf - zb], { bevel: .01 });
   k.box('frame', [0, deck - .03, (zf + zb) / 2], [2 * wide, .06, zf - zb - 2 * shut * .72], { bevel: .01 });
   k.box('deck', [0, deck + .004, (zf + zb) / 2], [2 * wide - .1, .012, zf - zb - 2 * shut * .74], { bevel: .003 });
@@ -148,7 +157,7 @@ export function underframe(k, c) {
     k.pipe('hose', [[wide - .27, deck - sill - .02, z0 - .5], [wide - .27, deck - sill - .02, z1 + .5]], .024, { bend: 0 }); k.pipe('gear', [[wide - .09, deck - sill - .035, z0 - 2.2], [wide - .09, deck - sill - .035, 0], [wide - .09, deck - sill - .12, -.15], [wide - .09, deck - sill - .12, z1 + 2.4]], .013, { bend: .08 });
     for (const o of [-1, 1]) { const zj = o * (c.centers / 2 - 2.35 > 2.2 ? c.centers / 2 - 2.35 : 2.2); k.box('frame', [wide - .2, deck - sill - .1, zj], [.42, .16, .34], { bevel: .02 }); k.studs('gear', [[-.12, -.05], [.12, -.05], [-.12, .05], [.12, .05]].map(([a, b]) => [wide + .01, deck - sill - .1 + b, zj + a]), [1, 0, 0], .014); }
     k.box('gear', [wide - .12, deck - sill - .14, z0 - 1.55], [.2, .22, .3], { bevel: .02 }); k.box('gear', [wide - .12, deck - sill - .13, z1 + 1.7], [.2, .2, .42], { bevel: .02 }); k.studs('gear', [[.11, .08], [-.11, .08], [.11, -.08], [-.11, -.08]].map(([a, b]) => [wide - .02, deck - sill - .14 + b, z0 - 1.55 + a]), [1, 0, 0], .01);
-    if (tank) {
+    if (tank) box(k, () => {
       const { z = 0, l, h = .95, bottom = .3 } = tank, top = bottom + h;
       // Tank straps, weld seams, vent line and a drain sump.
       for (const e of spread(Math.max(3, Math.round(l / 1.5)), -l * .42, l * .42)) { k.box('frame', [wide - .024, top - .36, z + e], [.018, h * .48, .07], { bevel: .004 }); k.studs('gear', [[wide - .014, top - .16, z + e], [wide - .014, top - .56, z + e]], [1, 0, 0], .012); }
@@ -165,15 +174,15 @@ export function underframe(k, c) {
         k.box('gear', [wide - .02, top - .3, z + l * .12], [.02, .34, .06], { bevel: .004 }); k.text('letter', 'FUEL', [wide + .001, top - .5, z + l * .22], .05);
         k.text('letter', 'DIESEL ' + (tank.gallons ? tank.gallons + ' GAL' : ''), [wide + .001, top - .58, z + l * .22], .035);
       }
-    }
+    });
   });
-  if (tank) {
+  if (tank) box(k, () => {
     const { z = 0, l, h = .95, bottom = .3, style = 'emd' } = tank, top = bottom + h, w = wide - .03;
     const half = style === 'ge' ? [[w - .02, top], [w, top - .04], [w, bottom + .24], [w - .26, bottom]] : [[w - .06, top], [w, top - .1], [w, bottom + .34], [w - .12, bottom + .1], [w - .34, bottom]];
     k.extrude('frame', soften(mirrorOutline(half), .06, 3), z - l / 2, z + l / 2, { bevel: .025, crease: .7 });
     for (const e of [-1, 1]) k.box('frame', [0, top + .06, z + e * l * .4], [2.5, .14, .16]);
     k.box('gear', [0, bottom - .02, z], [.3, .05, .24]);
-  }
+  });
   k.ends(e => {
     const z = (e > 0 ? L / 2 - front : L / 2 - back);
     // End plate, anticlimber and plough.
@@ -211,10 +220,11 @@ export function underframe(k, c) {
   });
 }
 
-export const couplers = (k, L) => { coupler(k, 'Coupler_front', L / 2, { face: 1 }); coupler(k, 'Coupler_rear', -L / 2, { face: -1 }); };
+export const couplers = (k, L) => { coupler(k, 'Coupler_front', L / 2, { face: 1 }).userData.shift = [0, RISE.frame, 1.3]; coupler(k, 'Coupler_rear', -L / 2, { face: -1 }).userData.shift = [0, RISE.frame, -1.3]; };
 
 // Side handrail between two points along the walkway, following y.
-export function sideRail(k, z0, z1, deck, { x = 1.5, high = 1.05, low = false, step = 1.45, lift } = {}) {
+export function sideRail(...a) { a[0].part('Handrails*', [1, RISE.frame, 0], () => rail(...a)); }
+function rail(k, z0, z1, deck, { x = 1.5, high = 1.05, low = false, step = 1.45, lift } = {}) {
   const n = Math.max(2, Math.round((z0 - z1) / step) + 1);
   const y = z => deck + (lift && z > lift.z ? lift.y : 0);
   k.pipe('rail', lift && z0 > lift.z ? [[x, y(z0) + high, z0], [x, y(z0) + high, lift.z + .1], [x, deck + high, lift.z - .22], [x, deck + high, z1]] : [[x, deck + high, z0], [x, deck + high, z1]], .017, { bend: .12 });
@@ -241,3 +251,41 @@ export function noseBands(k, facets, y0, y1, bands = 5) {
     for (const i of range(bands + 1)) place(facet, 0, 1, y0 + part * 2 * i, y0 + part * (2 * i + 1));
   }
 }
+
+// Prime mover and its neighbours, seen only once the hood lifts off. Shapes
+// are generic: a V block with one cover per cylinder pair, a turbocharger,
+// the main alternator towards the cab and the air compressor behind.
+export function powerplant(k, { front, back, y, cylinders = 16, turbo = true, dir = 1 }) {
+  const room = front - back, ga = Math.min(1.25, room * .19), gc = Math.min(.95, room * .15), rows = cylinders / 2, l = Math.min(rows * .62, room - ga - gc - .5), z0 = front - ga - .22, z1 = z0 - l, m = (z0 + z1) / 2, at = spread(rows, z0 - .32, z1 + .32), step = rows > 1 ? at[0] - at[1] : .6;
+  k.part('Diesel_engine', [0, RISE.engine, 0], () => {
+    k.extrude('engine', mirrorOutline([[0, y + 1.42], [.2, y + 1.42], [.62, y + 1.3], [.66, y + .95], [.52, y + .62], [.52, y + .12], [0, y + .12]]), z1, z0, { bevel: .025, crease: .5 }); k.box('gear', [0, y + .06, m], [1.3, .1, l - .1], { bevel: .015 });
+    k.sides(() => {
+      k.rivets('steel', [.525, y + .56, z0 - .1], [.525, y + .56, z1 + .1], [1, 0, 0], { gap: .15, r: .013 });
+      for (const z of at) {
+        // Crankcase door, cylinder head, cover, fuel line and exhaust leg.
+        k.box('engine', [.53, y + .36, z], [.04, .3, step * .74], { bevel: .012 }); k.studs('steel', [[.25, .13], [-.25, .13], [.25, -.13], [-.25, -.13]].map(([a, b]) => [.55, y + .36 + b, z + a * step * 1.2]), [1, 0, 0], .014);
+        k.at({ p: [.48, y + 1.36, z], r: [0, 0, -.5] }, () => { k.box('gear', [0, .05, 0], [.42, .14, step * .84], { bevel: .02 }); k.box('engine', [0, .2, 0], [.36, .2, step * .74], { bevel: .05 }); k.bar('steel', [0, .3, 0], [0, .33, 0], .035, { n: 10 }); k.studs('steel', [[-.18, -.2], [-.18, .2], [.18, -.2], [.18, .2]].map(([a, b]) => [a, .12, b * step * 1.7]), [0, 1, 0], .016); });
+        k.pipe('gear', [[.24, y + 1.42, z], [.18, y + 1.6, z], [.04, y + 1.78, z - .06]], .06, { bend: .1, n: 12 }); k.pipe('brass', [[.66, y + 1.12, z + .1], [.76, y + 1.2, z + .1], [.74, y + 1.42, z + .04]], .012, { bend: .05, n: 6 });
+      }
+      k.pipe('gear', [[.7, y + 1.08, z0 - .1], [.7, y + 1.08, z1 + .1]], .035, { bend: 0, n: 12 }); k.pipe('gear', [[.6, y + .72, z0 + .02], [.68, y + .72, z0 - .3], [.68, y + .72, z1 + .3], [.55, y + .72, z1 - .02]], .045, { bend: .12, n: 12 });
+    });
+    k.bar('gear', [0, y + 1.8, z0 - .16], [0, y + 1.8, z1 + .16], .13, { n: 22 }); for (const z of at.slice(1)) k.bar('steel', [0, y + 1.8, z + step / 2 - .02], [0, y + 1.8, z + step / 2 + .02], .15, { n: 22 });
+    if (turbo) { k.lathe('engine', [[0, -.3], [.2, -.3], [.36, -.2], [.4, -.04], [.3, .06], [.3, .14], [.24, .3], [.12, .34], [0, .34]], [0, y + 1.72, z0 + .06], [0, 0, 1], 32); k.bar('gear', [0, y + 1.9, z0 - .02], [0, y + 2.22, z0 - .02], .17, { n: 24 }); }
+    k.box('engine', [0, y + .86, z0 + .05], [1.0, .9, .14], { bevel: .03 }); k.box('engine', [0, y + .8, z1 - .06], [.94, .96, .16], { bevel: .03 }); k.lathe('gear', [[0, 0], [.32, 0], [.32, .05], [.1, .07], [0, .07]], [0, y + .62, z1 - .14], [0, 0, -1], 28); k.bar('red', [.3, y + 1.1, z1 - .14], [.3, y + 1.1, z1 - .2], .07, { n: 16 });
+  });
+  k.part('Alternator', [0, RISE.engine, .5 * dir], () => {
+    const z = front - ga; k.lathe('engine', [[0, 0], [.4, 0], [.66, .06], [.68, .12], [.68, ga * .62], [.6, ga * .7], [.42, ga * .74], [.42, ga * .96], [.3, ga], [0, ga]], [0, y + .76, z], [0, 0, 1], 40); for (const i of range(16)) k.box('cavity', [Math.cos(i * .3927) * .675, y + .76 + Math.sin(i * .3927) * .675, z + ga * .37], [.02, .14, ga * .3], { r: [0, 0, i * .3927], bevel: 0 });
+    k.sides(() => k.box('gear', [.42, y + .09, z + ga * .36], [.26, .16, ga * .56], { bevel: .02 })); k.box('engine', [0, y + 1.5, z + ga * .38], [.62, .24, .46], { bevel: .03 }); for (const x of [-.18, 0, .18]) k.pipe('hose', [[x, y + 1.6, z + ga * .5], [x, y + 1.86, z + ga * .55], [x, y + 1.9, z + ga * .95]], .035, { bend: .12, n: 10 });
+  });
+  k.part('Air_compressor', [0, RISE.engine, -.5 * dir], () => {
+    const z = z1 - .3 - gc / 2; k.box('gear', [0, y + .4, z], [.7, .62, gc * .7], { bevel: .06 }); k.box('gear', [0, y + .06, z], [.9, .12, gc * .8], { bevel: .02 });
+    for (const a of [-.7, 0, .7]) k.at({ p: [0, y + .55, z], r: [0, 0, a] }, () => { k.bar('engine', [0, .1, 0], [0, .6, 0], .13, { n: 20 }); for (const i of range(6)) k.bar('gear', [0, .22 + i * .055, 0], [0, .235 + i * .055, 0], .17, { n: 20 }); k.box('engine', [0, .63, 0], [.3, .08, .3], { bevel: .02 }); });
+    k.lathe('gear', [[0, 0], [.3, 0], [.3, .05], [0, .05]], [0, y + .5, z + gc * .38], [0, 0, 1], 24);
+  });
+}
+// Cooling cores that stand under the radiator fans.
+export const cores = (k, z0, z1, y, high = .8) => k.part('Radiators', [0, RISE.engine + .9, -.4], () => k.sides(() => k.at({ p: [.46, y, (z0 + z1) / 2], r: [0, 0, -.42] }, () => { const l = z0 - z1; k.box('gear', [0, 0, 0], [.16, high, l], { bevel: .01 }); for (const i of range(Math.round(l / .07))) k.box('panel', [.085, 0, z0 - (z0 + z1) / 2 - .05 - i * .07], [.012, high - .1, .02], { bevel: 0 }); for (const q of [-1, 1]) k.box('engine', [0, q * high / 2, 0], [.22, .1, l + .06], { bevel: .02 }); })));
+// Control cabinet behind the cab.
+export const cabinet = (k, z0, z1, y, w, high) => k.part('Electrical_cabinet', [0, RISE.engine, .8], () => { const l = z0 - z1, n = Math.max(2, Math.round(l / .7)); k.box('panel', [0, y + high / 2 + .04, (z0 + z1) / 2], [2 * w, high, l], { bevel: .02 }); k.sides(() => { for (const i of range(n)) { const z = z0 - l * (i + .5) / n; k.box('panel', [w + .01, y + high / 2 + .04, z], [.02, high - .14, l / n - .05], { bevel: .006 }); k.box('gear', [w + .03, y + high * .5, z - l / n * .36], [.03, .16, .04], { bevel: .006 }); for (const q of range(4)) k.box('cavity', [w + .021, y + high * .82 + q * .05, z], [.003, .02, l / n * .5], { bevel: 0 }); } }); k.box('safety', [w + .022, y + high * .62, z0 - l * .5 / n], [.004, .12, .12], { bevel: 0 }); });
+// Solid weight that stands where a slug has no engine.
+export const ballast = (k, z0, z1, y, w, high) => k.part('Ballast', [0, RISE.engine, 0], () => { const n = Math.max(3, Math.round((z0 - z1) / 1.3)), l = (z0 - z1) / n; for (const i of range(n)) for (const q of [0, 1]) { const z = z0 - l * (i + .5), h = high / 2; k.box('engine', [0, y + h * (q + .5) + .04, z], [2 * w, h - .03, l - .06], { bevel: .03 }); k.sides(() => k.lathe('gear', [[.06, 0], [.06, .02], [.03, .03], [0, .03]], [w, y + h * (q + .5) + .04, z], [1, 0, 0], 14)); } });

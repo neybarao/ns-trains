@@ -22,9 +22,11 @@ let viewer, toast;
 const say = (text, short) => { clearTimeout(toast); $('status').textContent = text; $('status').classList.toggle('toast', !!short); if (short) toast = setTimeout(() => { $('status').textContent = ''; }, 3600); };
 try {
   viewer = createViewer($('canvas'), {
+    overlay: $('names'),
+    room: () => { const s = $('canvas').getBoundingClientRect(), h = document.querySelector('.stage-head > div').getBoundingClientRect(), f = document.querySelector('.stage-foot').getBoundingClientRect(); return [state.tab === 'export' ? 0 : h.bottom - s.top, s.bottom - f.top + 4]; },
     onChange(view, f) {
       if (state.tab === 'export') Object.assign(crop.style, { left: `${f.x}px`, top: `${f.y}px`, width: `${f.w}px`, height: `${f.h}px` });
-      const t = Math.round(view.turn), e = Math.round(view.tilt); $('turn').value = t; $('tilt').value = e; $('turn-out').value = `${t}°`; $('tilt-out').value = `${e}°`;
+      const t = Math.round(view.turn), e = Math.round(view.tilt); $('turn').value = t; $('tilt').value = e; $('turn-out').value = `${t}°`; $('tilt-out').value = `${e}°`; const o = Math.round(view.explode * 100); if (+$('amount').value !== o) $('amount').value = o; $('amount').style.setProperty('--at', `${o}%`); $('explode').setAttribute('aria-pressed', o > 0); $('names-box').hidden = !o;
     },
     onLost: () => say('The browser stopped the 3D view. Reload the page to continue.'), onRestored: () => location.reload(),
   });
@@ -68,6 +70,12 @@ const saved = () => { try { return localStorage.getItem('ns-theme'); } catch { r
 $('theme').onclick = () => { const v = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('ns-theme', v); } catch { /* Private windows may refuse storage. */ } theme(v); };
 system.addEventListener('change', () => { if (!saved()) theme(system.matches ? 'dark' : 'light'); }); theme(root.dataset.theme);
 
+// Exploded view: the button plays the whole move, the slider sets any point.
+$('explode').onclick = () => viewer?.open(viewer.view.explode > .02 ? 0 : 1); $('amount').oninput = e => viewer?.set({ explode: e.target.value / 100 }); $('show-names').onchange = e => viewer?.set({ labels: e.target.checked });
+
+// Two dozen names do not fit a phone, so there they start switched off.
+if (matchMedia('(max-width: 640px)').matches) { $('show-names').checked = false; viewer?.set({ labels: false }); }
+
 function finish(v) { press($('finish'), v); viewer?.set({ finish: v }); document.querySelectorAll('.card img').forEach(i => { i.src = `${base}posters/${v}/${i.closest('.card').dataset.id}.webp`; }); }
 $('finish').onclick = e => e.target.dataset.v && finish(e.target.dataset.v); $('track').onchange = e => viewer?.set({ track: e.target.checked }); $('shadow').onchange = e => viewer?.set({ shadow: e.target.checked });
 $('in').onclick = () => viewer?.set({ zoom: viewer.view.zoom * 1.25 }); $('out').onclick = () => viewer?.set({ zoom: viewer.view.zoom / 1.25 }); $('fit').onclick = () => viewer?.set({ zoom: 1, panX: 0, panY: 0 });
@@ -85,7 +93,7 @@ const format = id => { state.format = id; press($('formats'), id); if (state.tab
 for (const [id, [label]] of Object.entries(formats)) { const b = el('button', { type: 'button', textContent: label, onclick: () => format(id) }); b.dataset.v = id; $('formats').append(b); } $('sizes').onclick = e => e.target.dataset.v && size(e.target.dataset.v);
 
 const download = (blob, name) => { const url = URL.createObjectURL(blob), a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))), suffix = () => viewer.view.finish === 'clay' ? '-white' : '';
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))), suffix = () => (viewer.view.finish === 'clay' ? '-white' : '') + (viewer.view.explode > .02 ? '-exploded' : '');
 async function work(message, job) { if (state.busy || !viewer?.current) return; state.busy = true; const buttons = [$('save-png'), ...$('downloads').children]; buttons.forEach(b => { b.disabled = true; }); say(message); await nextFrame(); try { say(await job(), true); } catch (e) { console.error(e); say('The export failed. Try a smaller size or another format.', true); } finally { state.busy = false; buttons.forEach(b => { b.disabled = false; }); } }
 $('save-png').onclick = () => work('Rendering the image', async () => {
   const paint = backgrounds[state.background].paint, out = viewer.shoot(state.size, paint && ((x, w, h) => { x.fillStyle = paint(x, w, h); x.fillRect(0, 0, w, h); }), formats[state.format][1]);

@@ -3,7 +3,7 @@ import { mergeGeometries, toCreasedNormals, mergeVertices } from 'three/addons/u
 import { Font } from 'three/addons/loaders/FontLoader.js';
 import face from './archivo-bold.js';
 import artwork from './ns-logo.js';
-import { shade } from './shade.js';
+import { prepare, shade } from './shade.js';
 
 // Units are metres at full size. +Z is the front, +Y is up and Y = 0 is the
 // top of the rail, so every exported model lines up on the same track.
@@ -106,9 +106,22 @@ export const mirrorOutline = half => [...half, ...half.filter(([x]) => Math.abs(
 export class Kit {
   constructor(materials) {
     this.materials = materials; this.frame = new T.Matrix4();
-    this.root = new T.Group(); this.current = this.open(this.root);
+    this.ends_ = ['front', 'rear']; this.root = new T.Group(); this.current = this.open(this.root);
   }
-  open(group) { return { group, batches: new Map() }; }
+  open(group) { return { group, batches: new Map(), parts: new Map(), route: null }; }
+  // Assemblies for the exploded view. Everything added after `into` lands in a
+  // child group called `name` that travels by `shift` metres when the model
+  // opens. A name ending in * splits into left and right halves, one ending in
+  // ^ into front and rear, each moving its own way. A function can sort pieces
+  // by their centre, size and role instead.
+  into(name, shift) { this.current.route = typeof name === 'function' ? name : () => [name, shift]; }
+  part(name, shift, fn) { const { current } = this, saved = current.route; this.into(name, shift); fn(); current.route = saved; }
+  assembly(name, [x, y, z], c) {
+    const { current } = this, side = name.endsWith('*') && Math.abs(c.x) > .02 ? Math.sign(c.x) : 0, end = name.endsWith('^') ? Math.sign(c.z) || 1 : 0;
+    const full = name.replace(/[*^]$/, '') + (side ? side > 0 ? '_left' : '_right' : end ? '_' + this.ends_[end > 0 ? 0 : 1] : '');
+    if (!current.parts.has(full)) { const group = new T.Group(); group.name = full; group.userData.shift = [name.endsWith('*') ? x * side : x, y, end ? z * end : z]; current.group.add(group); current.parts.set(full, { group, batches: new Map() }); }
+    return current.parts.get(full).batches;
+  }
   // A named node with its own pivot. Its parts are baked relative to it.
   node(name, p, fn, r = [0, 0, 0]) {
     const group = new T.Group(); group.name = name; group.position.set(...p); group.rotation.set(...r);
@@ -124,17 +137,17 @@ export class Kit {
     this.current.group.add(group); return group;
   }
   close() {
-    for (const [role, parts] of this.current.batches) {
+    for (const { group, batches } of [this.current, ...this.current.parts.values()]) for (const [role, parts] of batches) {
       const merged = mergeGeometries(parts); parts.forEach(g => g.dispose());
       const count = merged.attributes.position.count;
       if (count < 65536) merged.setIndex(new T.BufferAttribute(new Uint16Array(merged.index.array), 1));
       const material = this.materials[role]; if (!material) throw new Error('Unknown material: ' + role);
-      const mesh = new T.Mesh(merged, material); mesh.name = (this.current.group.name || 'Body') + '_' + role; mesh.userData.role = role;
-      this.current.group.add(mesh);
+      const mesh = new T.Mesh(merged, material); mesh.name = (group.name || 'Body') + '_' + role; mesh.userData.role = role;
+      group.add(mesh);
     }
-    this.current.batches.clear();
+    this.current.batches.clear(); this.current.parts.clear();
   }
-  finish(name) { this.root.name = name; this.close(); shade(this.root); return this.root; }
+  finish(name) { this.root.name = name; this.close(); prepare(this.root); shade(this.root); return this.root; }
 
   at({ p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] }, fn) {
     const saved = this.frame.clone();
@@ -152,7 +165,8 @@ export class Kit {
     g.applyMatrix4(full); if (full.determinant() < 0) flipWinding(g);
     if (!uv) planarUV(g);
     if (!(g.index.array instanceof Uint32Array)) g.setIndex(new T.BufferAttribute(new Uint32Array(g.index.array), 1));
-    const { batches } = this.current;
+    let { batches } = this.current; const { route } = this.current;
+    if (route) { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()); batches = this.assembly(...route(c, g.boundingBox.getSize(new T.Vector3()), role), c); }
     if (!batches.has(role)) batches.set(role, []);
     batches.get(role).push(g);
   }

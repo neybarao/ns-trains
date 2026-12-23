@@ -3,8 +3,10 @@ import { palette } from '../kit/materials.js';
 import { chassis, emblem, handBrake, ladder, marks, posts, reflectors, rung, stirrup } from '../kit/car-parts.js';
 
 
-const start = c => { const materials = palette(c.paint), k = new Kit(materials); return { k, materials, done: () => ({ model: k.finish(c.id), materials }) }; };
-const body = (k, fn) => k.node('Body', [0, 0, 0], fn);
+const start = c => { const materials = palette(c.paint), k = new Kit(materials); k.ends_ = ['A', 'B']; return { k, materials, done: () => ({ model: k.finish(c.id), materials }) }; };
+const body = (k, sort, fn) => k.node('Body', [0, 0, 0], () => { k.into(sort); fn(); });
+// Exploded view: assemblies shared by most cars, on top of the raised sill.
+const FLOOR = ['Floor', [0, 1.7, 0]], SIDES = ['Side_wall*', [1.5, 1.9, 0]], ENDS = ['End_wall^', [0, 1.9, 1.5]], ROOF = ['Roof', [0, 3.5, 0]];
 
 // Pressed steel end with horizontal corrugations, facing +Z in local space.
 function corrugatedEnd(k, z, w, y0, y1, n) {
@@ -19,8 +21,11 @@ function corrugatedEnd(k, z, w, y0, y1, n) {
 function boxcar(c) {
   const { L, W, H, centers, door, plug } = c, { k, materials, done } = start(c), w = W / 2 - .07, y0 = 1.09, y1 = H - .16;
   chassis(k, { ...c, end: c.end ?? 1.05 }); const zi = L / 2 - (c.end ?? 1.05);
-  body(k, () => {
-    k.box('body', [0, (y0 + y1) / 2, 0], [2 * w - .04, y1 - y0, 2 * zi - .06], { bevel: .01 });
+  body(k, (g, q, role) => g.y > y1 + .04 || q.z > 2 * zi - .5 && g.y > y1 - .3 && Math.abs(g.x) < .1 ? ROOF : Math.abs(g.z) > zi - .02 ? ENDS : Math.abs(g.x) < .1 ? FLOOR
+    : Math.abs(g.z) < door / 2 - .02 && g.y > y0 + .06 && g.y < y1 - .19 && (role === 'accent2' || role === 'gear') ? ['Door*', [2.6, 1.9, 0]] : SIDES, () => {
+    // Open box: floor boards, lined walls with a door opening on each side.
+    const top = y1 - .06, half = door / 2 - .04; k.box('body', [0, y0, 0], [2 * w - .1, .08, 2 * zi - .1], { bevel: .01 }); for (const z of spread(Math.floor(2 * zi / .3), -zi + .2, zi - .2)) k.box('timber', [0, y0 + .055, z], [2 * w - .2, .03, .285], { bevel: .004 });
+    k.sides(() => { for (const [x0, x1, role] of [[w - .04, w - .02, 'body'], [w - .06, w - .041, 'lining']]) k.extrude(role, [[-zi + .03, y0], [-half, y0], [-half, top - .2], [half, top - .2], [half, y0], [zi - .03, y0], [zi - .03, top], [-zi + .03, top]], x0, x1, { plane: 'x', bevel: 0 }); });
     k.extrude('body', mirrorOutline([[0, H], [w, H - .15], [w + .02, H - .24], [0, H - .24]]), -zi, zi, { bevel: .006 });
     for (const z of spread(Math.round(2 * zi / 1.02) + 1, -zi + .06, zi - .06)) k.extrude('body', mirrorOutline([[0, H + .028], [w + .015, H - .122], [w + .015, H - .16], [0, H - .02]]), z - .035, z + .035, { bevel: .008 });
     k.sides(() => {
@@ -69,7 +74,7 @@ function deckFrame(k, c, zi, w, y, { belly = .55, floor = 'timber', planks = tru
 function flatcar(c) {
   const { L, W, centers, deck, bulkhead } = c, { k, done } = start(c), w = W / 2 - .06, end = c.end ?? .62, zi = L / 2 - end;
   chassis(k, { ...c, end, sill: deck - .1, sillY: deck - .34 });
-  body(k, () => {
+  body(k, (g, q, role) => bulkhead && g.y > deck + .06 && Math.abs(g.z) > zi - 1.6 ? ['Bulkhead^', [0, 2.6, 1.2]] : role === 'timber' || role === 'deck' || g.y > deck + .005 ? ['Deck', [0, 2.7, 0]] : Math.abs(g.x) > w - .14 && g.y < deck + .02 ? ['Side_sill*', [1.3, 1.7, 0]] : Math.abs(g.z) > zi - .05 ? ['End_sill^', [0, 1.7, 1.1]] : ['Crossbearers', [0, 1.7, 0]], () => {
     deckFrame(k, c, zi, w, deck, { belly: c.belly, planks: c.floor !== 'steel', pockets: c.pockets ?? 0 });
     marks(k, c, w + .004, deck - .13, zi - .86, { size: .125, small: .001 }); reflectors(k, w + .003, deck - .16, ...(c.pockets ? [-zi + 1.4 + (zi - .7) / 14, zi - 1.4 - (zi - .7) / 14 * 3, 6] : [-zi + 2.6, zi - 3, 8]));
     emblem(k, w + .002, deck - .3, 0, 1.35); k.sides(() => { k.rivets('body', [w, deck - .05, zi - .2], [w, deck - .05, -zi + .2], [1, 0, 0], { gap: .5, r: .011 }); if (c.floor !== 'steel') for (const z of spread(Math.floor(2 * zi / .3), -zi + .15, zi - .15)) k.studs('steel', [[w - .22, deck + .029, z], [.32, deck + .029, z]], [0, 1, 0], .012); });
@@ -86,6 +91,7 @@ function flatcar(c) {
     if (c.tie) for (const x of [-w + .24, w - .24]) { k.box('gear', [x, deck + .04, 0], [.1, .06, 2 * zi - .6], { bevel: .008 }); for (const z of spread(30, -zi + .8, zi - .8)) k.box('cavity', [x, deck + .071, z], [.05, .003, .2], { bevel: 0 }); }
   });
   if (c.frames) k.node('Load', [0, 0, 0], () => {
+    k.into((g, q, role) => role === 'load2' ? ['Vehicle_frames', [0, 4.8, 0]] : ['Load_stands', [0, 3.6, 0]]);
     // Stacks of vehicle frames chained to the deck.
     for (const zc of spread(3, -zi + 4.6, zi - 4.6)) { for (const i of range(5)) { const y = deck + .2 + i * .3; for (const x of [-.55, .55]) k.pipe('load2', [[x * 1.25, y + .1, zc - 2.9], [x * 1.1, y, zc - 1.9], [x, y - .02, zc - .5], [x, y - .02, zc + 1.4], [x * 1.2, y + .1, zc + 2.9]], .06, { bend: .4, n: 6 }); for (const z of [-2.7, -1.6, -.3, 1.2, 2.7]) k.bar('load2', [-.62, y + .02, zc + z], [.62, y + .02, zc + z], .045, { n: 8 }); }
       for (const z of [-1.9, 1.9]) { for (const x of [-1.02, 1.02]) k.box('gear', [x, deck + .85, zc + z], [.08, 1.7, .12], { bevel: .01 }); k.box('gear', [0, deck + 1.68, zc + z], [2.1, .07, .1], { bevel: .01 }); } }
@@ -96,7 +102,7 @@ function flatcar(c) {
 function centerbeam(c) {
   const { L, W, H, centers } = c, { k, done } = start(c), w = 1.36, deck = 1.02, end = .72, zi = L / 2 - end, top = H - .05;
   chassis(k, { ...c, end, sill: .92, sillY: .72 });
-  body(k, () => {
+  body(k, (g, q, role) => Math.abs(g.z) > zi - .46 && g.y > deck + .3 ? ['Bulkhead^', [0, 2.2, 1.4]] : Math.abs(g.x) < .1 && g.y > deck + .1 && (q.x < .5 || q.z > 5) || Math.abs(g.x) < .12 && g.y > deck + .3 ? ['Center_beam', [0, 3.6, 0]] : Math.abs(g.x) > w - .16 && role !== 'gear' ? ['Side_sill*', [1.3, 1.7, 0]] : role === 'gear' && Math.abs(g.x) > .3 ? ['Load_straps*', [2, 2.2, 0]] : Math.abs(g.z) > zi - .05 ? ['End_sill^', [0, 1.7, 1.1]] : ['Deck', [0, 2.1, 0]], () => {
     deckFrame(k, c, zi, w, deck, { belly: .42, planks: false });
     // Risers slope the load towards the centre partition.
     for (const z of spread(17, -zi + 1.1, zi - 1.1)) k.sides(() => k.extrude('body', [[.12, deck], [w - .02, deck], [w - .02, deck + .16], [.12, deck + .06]], z - .06, z + .06, { bevel: .008 }));
@@ -119,7 +125,7 @@ function centerbeam(c) {
 function gondola(c) {
   const { L, W, H, centers, bays } = c, { k, done } = start(c), w = W / 2 - .1, end = c.end ?? .72, zi = L / 2 - end, y0 = 1.04, t = .035;
   chassis(k, { ...c, end });
-  body(k, () => {
+  body(k, g => Math.abs(g.z) > zi - .03 ? ENDS : Math.abs(g.x) > w - .06 ? SIDES : FLOOR, () => {
     k.box('body', [0, y0, 0], [2 * w, .06, 2 * zi], { bevel: .006 }); k.box('lining', [0, y0 + .035, 0], [2 * w - .1, .012, 2 * zi - .1], { bevel: 0 });
     k.sides(() => {
       k.box('body', [w, (y0 + H) / 2, 0], [t, H - y0, 2 * zi], { bevel: .006 }); k.box('lining', [w - .024, (y0 + H) / 2 - .06, 0], [.01, H - y0 - .16, 2 * zi - .08], { bevel: 0 });
@@ -144,7 +150,7 @@ const coil = (k, z, y, r, l) => { k.lathe('coilsteel', [[r * .34, -l / 2], [r - 
 function coilcar(c) {
   const { L, W, H, centers, cover } = c, { k, done } = start(c), w = W / 2 - .12, end = cover ? 1.35 : .9, zi = L / 2 - end, y0 = .98, side = cover ? 1.62 : 1.75, n = c.troughs ?? 5;
   chassis(k, { ...c, end: .72 }); const pitch = (2 * zi - .5) / n, at = spread(n, -zi + .25 + pitch / 2, zi - .25 - pitch / 2);
-  body(k, () => {
+  body(k, (g, q, role) => role === 'timber' ? ['Coil_troughs', [0, 2.5, 0]] : Math.abs(g.x) > w - .16 ? SIDES : Math.abs(g.z) > zi - .06 ? ENDS : FLOOR, () => {
     k.box('body', [0, y0, 0], [2 * w, .08, L - 1.5], { bevel: .01 });
     k.sides(() => {
       k.extrude('body', [[-zi - .55, y0 + .04], [-zi - .55, y0 - .18], [-centers / 2, y0 - .18], [-centers / 2 + 1.4, y0 - .46], [centers / 2 - 1.4, y0 - .46], [centers / 2, y0 - .18], [zi + .55, y0 - .18], [zi + .55, y0 + .04], [zi, side], [-zi, side]], w - .03, w + .02, { plane: 'x', bevel: .01 });
@@ -156,7 +162,9 @@ function coilcar(c) {
     marks(k, c, w + .026, 1.42, zi - .28, { size: .12, small: .04 }); reflectors(k, w + .023, y0 - .1, -zi + .6, zi - .6, 7);
     if (!cover) emblem(k, w + .084, 1.36, 0, 2.2, { plate: 'body' }); k.sides(() => { k.rivets('body', [w + .09, side, zi - .1], [w + .09, side, -zi + .1], [1, 0, 0], { gap: .3 }); k.rivets('body', [w + .02, y0 - .02, zi], [w + .02, y0 - .02, -zi], [1, 0, 0], { gap: .4 }); });
   });
+  k.node('Load', [0, 0, 0], () => { k.into('Steel_coils', [0, 3.9, 0]); at.forEach((z, i) => { const r = cover ? [.72, .66, .74, .68][i % 4] : [.78, .7, .82, .66, .76][i % 5]; coil(k, z, y0 + .2 + r * .98, r, [1.5, 1.25, 1.6, 1.4, 1.2][i % 5]); }); });
   if (cover) k.node('Cover', [0, 0, 0], () => {
+    k.into('Cover', [0, 6.2, 0]);
     // One piece hood with ribs, lifting bails and stacking brackets.
     const cw = w + .07, yb = side + .06, ys = H - .85, zc = zi + .02, sec = q => mirrorOutline([[0, H - .1 + q], [.55, H - .16 + q], [1.02, H - .42 + q], [cw + q, ys + q * .5], [cw + q, yb]]);
     k.extrude('cover', sec(0), -zc, zc, { bevel: .03, crease: .5 }); for (const z of [...spread(11, -zc + .03, zc - .03)]) k.extrude('cover', sec(.035), z - .04, z + .04, { bevel: .012, crease: .5 });
@@ -164,7 +172,7 @@ function coilcar(c) {
     for (const z of [-1.15, 1.15]) k.extrude('cover', soften([[-.62, H - .2], [-.42, H + .0], [.42, H + .0], [.62, H - .2], [.5, H - .2], [.36, H - .07], [-.36, H - .07], [-.5, H - .2]], .03), z - .05, z + .05, { bevel: .012 }); k.bar('cover', [0, H - .035, -1.15], [0, H - .035, 1.15], .035, { n: 12 });
     for (const z of [-zc + .5, zc - .5]) k.sides(() => k.box('cover', [.66, H - .1, z], [.08, .22, .3], { bevel: .015 }));
     emblem(k, cw + .05, (yb + ys) / 2 + .06, 0, 4.0, { plate: 'cover', ink: 'hoodmark' }); k.sides(() => { k.rivets('cover', [cw + .07, yb + .05, zc - .1], [cw + .07, yb + .05, -zc + .1], [1, 0, 0], { gap: .3 }); for (const z of spread(11, -zc + .03, zc - .03)) k.studs('cover', [[cw + .035, yb + .3, z], [cw + .035, ys - .1, z]], [1, 0, 0], .012); });
-  }); else k.node('Load', [0, 0, 0], () => at.forEach((z, i) => { const r = [.78, .7, .82, .66, .76][i % 5]; coil(k, z, y0 + .2 + r * .98, r, [1.5, 1.25, 1.6, 1.4, 1.2][i % 5]); }));
+  });
   return done();
 }
 
@@ -178,7 +186,9 @@ function bay(k, z, half, w, yTop, yGate, { mouth = .42, wide = .62, role = 'body
 function coveredHopper(c) {
   const { L, W, H, centers, bays: n, curved } = c, { k, done } = start(c), w = W / 2 - .09, end = c.end ?? .85, zi = L / 2 - end, y0 = 1.42, top = H - .22, slope = c.slope ?? 1.75, t = zi - slope;
   chassis(k, { ...c, end, brakeZ: L / 2 - 1.9, sill: 1.0 });
-  body(k, () => {
+  body(k, (g, q, role) => role === 'hatch' || g.y > top + .08 && Math.abs(g.x) < .4 && q.x < .1 ? ['Roof_hatch', [0, 4.6, 0]] : g.y > top + .04 ? ['Running_boards', [0, 3.9, 0]]
+    : g.y < y0 && Math.abs(g.z) < t && Math.abs(g.x) < w - .4 && (role === 'gear' || q.y < .12) ? ['Outlet_gates', [0, .95, 0]] : g.y < y0 && Math.abs(g.z) < t && q.x > 1 ? ['Discharge_bays', [0, 1.7, 0]]
+    : Math.abs(g.x) < .1 && q.x > 2 && Math.abs(g.z) < zi - .15 ? ['Hopper_body', [0, 2.7, 0]] : Math.abs(g.x) > w - .16 && g.y > y0 + .1 && (Math.abs(g.z) < t + .1 || q.x < .02 && q.y < 1) ? ['Hopper_body', [0, 2.7, 0]] : Math.abs(g.z) > t ? ['End_frame^', [0, 2.0, 1.5]] : ['Side_sill*', [1.5, 1.7, 0]], () => {
     const sec = (y, q = 0) => curved ? mirrorOutline([[0, top + .02], [w * .55, top - .02], [w * .9, top - .3], [w + q, top - .85], [w + q, 2.5], [w - .12 + q, 1.95], [w - .34, y0]]) : mirrorOutline([[0, top + .02], [w * .72, top - .04], [w + q, top - .26], [w + q, y0]]);
     // Body shell with sloped end sheets.
     k.extrude('body', sec(0), -t, t, { bevel: .012, crease: .5 });
@@ -207,7 +217,7 @@ function coveredHopper(c) {
 function openHopper(c) {
   const { L, W, H, centers, bays: n } = c, { k, done } = start(c), w = W / 2 - .09, end = c.end ?? .72, zi = L / 2 - end, y0 = 1.3, t = zi - 1.55, load = c.load !== false;
   chassis(k, { ...c, end, brakeZ: L / 2 - 1.75, sill: 1.0 });
-  body(k, () => {
+  body(k, (g, q, role) => g.y < y0 && Math.abs(g.z) < t && Math.abs(g.x) < w - .4 && role === 'gear' ? ['Outlet_gates', [0, .95, 0]] : g.y < y0 && Math.abs(g.z) < t && q.x > 1 ? ['Discharge_bays', [0, 1.5, 0]] : Math.abs(g.x) > w - .16 ? SIDES : Math.abs(g.z) > t - .5 && (q.y > .5 || Math.abs(g.z) > zi - .3) ? ENDS : ['Cross_braces', [0, 3.2, 0]], () => {
     k.sides(() => {
       k.extrude('body', [[-zi, H - .05], [-zi, 2.35], [-t, y0], [t, y0], [zi, 2.35], [zi, H - .05]], w - .03, w, { plane: 'x', bevel: .006 }); k.extrude('lining', [[-zi + .05, H - .1], [-zi + .05, 2.35], [-t, y0 + .1], [t, y0 + .1], [zi - .05, 2.35], [zi - .05, H - .1]], w - .042, w - .031, { plane: 'x', bevel: 0 });
       k.box('body', [w + .02, H - .06, 0], [.16, .13, 2 * zi + .04], { bevel: .025 }); posts(k, spread(c.posts, -t, t), w - .01, y0 - .02, H - .1, { w: .12, d: .08 }); k.box('body', [w + .01, y0, 0], [.1, .16, 2 * t + .3], { bevel: .02 });
@@ -226,7 +236,7 @@ function openHopper(c) {
 // Loose load with a rippled surface.
 function heap(k, w, zi, y, rise) {
   k.node('Load', [0, 0, 0], () => {
-    const nx = 14, nz = 64, noise = (a, b) => Math.sin(a * 5.1 + b * 2.3) * .5 + Math.sin(a * 11.7 - b * 6.1) * .3 + Math.sin(a * 23 + b * 17.3) * .2;
+    k.into('Bulk_load', [0, 4.4, 0]); const nx = 14, nz = 64, noise = (a, b) => Math.sin(a * 5.1 + b * 2.3) * .5 + Math.sin(a * 11.7 - b * 6.1) * .3 + Math.sin(a * 23 + b * 17.3) * .2;
     const f = (i, j) => { const u = i / nx * 2 - 1, v = j / nz * 2 - 1, x = u * w, z = v * zi, edge = Math.min(1, (1 - Math.abs(u)) * 1.5) * Math.min(1, (1 - Math.abs(v)) * 9); return [x, y + rise * edge * (.8 + .2 * Math.cos(v * 18)) + noise(x, z) * .035, z]; };
     k.loft('load', range(nx + 1).map(i => range(nz + 1).map(j => f(i, j))), { caps: [false, false], closed: false, crease: 1.1 });
   });
@@ -234,7 +244,7 @@ function heap(k, w, zi, y, rise) {
 function coalGondola(c) {
   const { L, W, H, centers } = c, { k, done } = start(c), w = W / 2 - .1, end = .78, zi = L / 2 - end, y0 = 1.06, t = centers / 2 - 1.55;
   chassis(k, { ...c, end, centerSill: true, brakeZ: L / 2 - 1.55 });
-  body(k, () => {
+  body(k, (g, q) => q.z > 2 * t - .1 && q.z < 2 * t + .1 && g.y < y0 && Math.abs(g.x) > .2 ? ['Tubs*', [.3, .7, 0]] : Math.abs(g.x) > w - .16 ? SIDES : Math.abs(g.z) > zi - .05 ? ENDS : FLOOR, () => {
     // Twin tubs hang between the trucks; the floor is flat above them.
     k.sides(() => {
       k.box('body', [w, (y0 + H) / 2, 0], [.03, H - y0, 2 * zi], { bevel: .006 }); k.box('lining', [w - .022, (y0 + H) / 2, 0], [.01, H - y0 - .1, 2 * zi - .1], { bevel: 0 }); k.box('body', [w + .02, H - .06, 0], [.15, .12, 2 * zi + .04], { bevel: .03 }); k.box('body', [w + .02, y0 + .04, 0], [.12, .2, 2 * zi], { bevel: .02 });
@@ -253,7 +263,10 @@ function coalGondola(c) {
 function tankcar(c) {
   const { L, H, centers, R, shell, pressure } = c, { k, done } = start(c), end = .7, zi = L / 2 - end, yc = c.axis, half = shell / 2;
   chassis(k, { ...c, end, sill: 1.05, sillY: .84, brakeZ: 0 });
-  body(k, () => {
+  body(k, (g, q, role) => Math.abs(g.z) > half - .03 && g.y > yc - R && q.x > 1 && role === 'body' && q.z < .1 ? ['Head_shield^', [0, 2.6, 1.7]] : role === 'gear' && Math.abs(g.z) > half - .1 && g.y > 1.3 && q.x < 1 && q.y < .1 ? ['Head_shield^', [0, 2.6, 1.7]]
+    : g.y > yc + R + .015 && !(role === 'body' && q.z > 1) ? Math.abs(g.x) < .06 || role === 'body' && Math.abs(g.x) < .2 || q.x < .12 && Math.abs(g.x) < .5 ? ['Valves_and_manway', [0, 4.6, 0]] : ['Top_platform', [0, 3.9, 0]] : Math.abs(g.x) > .5 && role === 'safety' && Math.abs(g.z) < .4 ? ['Side_ladder*', [1.4, 2.6, 0]]
+    : Math.abs(g.x) > .6 && g.y > yc + R - .3 && q.z < .1 && role === 'body' ? ['Top_platform', [0, 3.9, 0]] : g.y < yc - R * .4 && Math.abs(Math.abs(g.z) - centers / 2) < .5 && q.z < 1 ? ['Saddles', [0, 1.6, 0]] : Math.abs(g.z) > zi - 1.5 && g.y < 2.2 && q.z < 3 ? ['End_platform^', [0, 1.3, 1.3]]
+    : Math.abs(g.x) > 1.2 && g.y < 1.5 && role !== 'letter' && role !== 'mark' ? ['Side_sill*', [1.2, 1.3, 0]] : ['Tank', [0, 2.6, 0]], () => {
     const cap = R * .36, head = range(9).map(i => { const a = i / 8 * Math.PI / 2; return [R * Math.sin(a), half - cap + cap * Math.cos(a)]; });
     k.lathe('body', [...head.map(([r, z]) => [r, -z]), ...head.slice().reverse()], [0, yc, 0], [0, 0, 1], 72);
     // Jacket seams, bands and half height head shields.
@@ -294,7 +307,7 @@ function curvedText(k, string, R, yc, dy, z, size, role) { const a = Math.asin(d
 function autorack(c) {
   const { L, W, H, centers, decks } = c, { k, done } = start(c), w = W / 2 - .08, end = c.end ?? .95, zi = L / 2 - end, y0 = 1.02, top = H - .1;
   chassis(k, { ...c, end, d: .838, sill: .92, sillY: .74 });
-  body(k, () => {
+  body(k, (g, q, role) => Math.abs(g.z) > zi - .08 && Math.abs(g.x) < w - .05 && role !== 'roof' ? ['End_doors^', [0, 2.2, 1.8]] : role === 'roof' ? ['Roof', [0, 6.6, 0]] : role === 'deck' ? [g.y > (decks.at(-1) + decks[0]) / 2 + .01 || decks.length === 1 ? 'Deck_upper' : 'Deck_lower', [0, g.y > 3.4 ? 4.6 : 3.2, 0]] : role === 'flat' || role === 'reflect' ? ['Flatcar', [0, 1.7, 0]] : ['Side_screens*', [2, 2.6, 0]], () => {
     k.sides(() => { k.extrude('flat', [[-zi, y0 + .05], [-zi, y0 - .22], [-centers / 2 + .3, y0 - .22], [-centers / 2 + 2, y0 - .42], [centers / 2 - 2, y0 - .42], [centers / 2 - .3, y0 - .22], [zi, y0 - .22], [zi, y0 + .05]], w - .06, w + .01, { plane: 'x', bevel: .008 }); }); k.box('flat', [0, y0, 0], [2 * w - .04, .08, 2 * zi], { bevel: .01 });
     for (const y of decks) k.box('deck', [0, y, 0], [2 * w - .16, .07, 2 * zi - .3], { bevel: .01 });
     // Perforated galvanised panels between square posts.
@@ -331,7 +344,7 @@ function container(k, y, h, l, role, ink, code) {
 function wellcar(c) {
   const { L, W, centers } = c, { k, done } = start(c), w = W / 2 - .02, end = .75, zi = L / 2 - end, well = ft(53, 1.4) / 2, floor = .4, top = 1.42;
   chassis(k, { ...c, end, d: .965, centerSill: false, brakes: false });
-  body(k, () => {
+  body(k, (g, q) => Math.abs(g.z) > well + .05 && Math.abs(g.x) < w - .25 && q.z < 9 ? ['End_platform^', [0, 1.7, 1.4]] : Math.abs(g.x) > w - .32 ? ['Side_girder*', [1.6, 1.7, 0]] : ['Well_floor', [0, 1.3, 0]], () => {
     k.sides(() => { // Side girders with top chord, web and bottom chord.
       k.box('body', [w - .06, (floor + top) / 2, 0], [.03, top - floor, 2 * well + .5], { bevel: .005 }); k.box('body', [w - .08, top, 0], [.16, .12, 2 * well + 1.2], { bevel: .02 }); k.box('body', [w - .1, floor, 0], [.2, .12, 2 * well + .5], { bevel: .02 }); posts(k, spread(19, -well, well), w - .05, floor + .04, top - .04, { w: .09, d: .05 });
       for (const z of [-well + .12, well - .12, -6.1, 6.1]) k.box('gear', [w - .2, floor + .1, z], [.24, .1, .34], { bevel: .015 });
@@ -346,7 +359,7 @@ function wellcar(c) {
     marks(k, c, w - .043, 1.12, well - .08 - well / 9, { size: .082, small: .03 }); reflectors(k, w + .002, top, -well + .8, well - .8, 9);
   });
   const h = ft(9, 6);
-  k.node('Container_lower', [0, floor + .16, 0], () => container(k, 0, h, ft(53), 'boxB', 'mark', '530118 4')); k.node('Container_upper', [0, floor + .18 + h, 0], () => container(k, 0, h, ft(53), 'boxA', 'letter', '530427 9'));
+  const lower = k.node('Container_lower', [0, floor + .16, 0], () => container(k, 0, h, ft(53), 'boxB', 'mark', '530118 4')), upper = k.node('Container_upper', [0, floor + .18 + h, 0], () => container(k, 0, h, ft(53), 'boxA', 'letter', '530427 9')); lower.userData.shift = [0, 2.6, 0]; upper.userData.shift = [0, 3.9, 0];
   return done();
 }
 

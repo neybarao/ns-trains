@@ -40,7 +40,7 @@ export function truckC(k, name, z, { d = 1.067, base = 4.14, style = 'htcr', fli
   return k.node(name, [0, 0, z], () => {
     const r = d / 2, axles = [base / 2, 0, -base / 2], X = 1.02;
     axles.forEach((a, i) => k.node('Wheelset_' + (i + 1), [0, r, a], () => wheelset(k, d, { axle: .1, outside: 1.0 })));
-    k.sides(() => {
+    k.into('Side_frame*', [1.05, 0, 0]); k.sides(() => {
       const e = base / 2 + .62, top = r + .56, low = r + .22;
       const outline = style === 'gehiad'
         ? [[-e, low + .1], [-e, top - .02], [-e + .25, top + .02], [e - .25, top + .02], [e, top - .02], [e, low + .1], [e - .2, low - .02], [base / 2 + .28, low + .12], [base / 2 - .28, low + .12], [base / 2 - .42, low - .14], [.42, low - .14], [.28, low + .12], [-.28, low + .12], [-.42, low - .14], [-base / 2 + .42, low - .14], [-base / 2 + .28, low + .12], [-base / 2 - .28, low + .12], [-e + .2, low - .02]]
@@ -93,12 +93,13 @@ export function truckC(k, name, z, { d = 1.067, base = 4.14, style = 'htcr', fli
       axles.forEach((a, i) => { brakeShoe(k, a, r, r, i === 2 ? 1 : -1); });
       k.pipe('hose', [[X + .1, top - .02, -base / 2 - .2], [X + .1, top + .05, -.5], [X + .1, top + .05, .5], [X + .1, top - .02, base / 2 + .2]], .014, { bend: .15 });
     });
+    k.into('Truck_bolster', [0, 1.65, 0]);
     // End transoms, bolster and traction motors slung on each axle.
     for (const o of [-1, 1]) k.box('truck', [0, r + .3, o * (base / 2 + .6)], [1.96, .22, .14], { bevel: .03 });
     k.box('truck', [0, r + .42, 0], [1.9, .26, .46], { bevel: .04 });
     k.lathe('gear', [[0, 0], [.34, 0], [.34, .12], [.26, .16], [0, .16]], [0, r + .52, 0], [0, 1, 0], 32);
     axles.forEach((a, i) => {
-      const o = i === 2 ? .42 : -.42;
+      const o = i === 2 ? .42 : -.42; k.into('Traction_motors', [0, .95, 0]);
       k.lathe('gear', [[0, -.5], [.27, -.5], [.31, -.42], [.31, .42], [.27, .5], [0, .5]], [0, r + .02, a + o], [1, 0, 0], 20);
       k.box('gear', [.5, r - .04, a + o * .5], [.14, .56, .86], { bevel: .06 });
       k.box('truck', [0, r + .3, a + o], [.5, .12, .34], { bevel: .03 });
@@ -111,7 +112,7 @@ export function truckB(k, name, z, { d = 1.016, base = 2.743, style = 'blomberg'
   return k.node(name, [0, 0, z], () => {
     const r = d / 2, axles = [base / 2, -base / 2], X = 1.02, top = r + .46, e = base / 2 + .55;
     axles.forEach((a, i) => k.node('Wheelset_' + (i + 1), [0, r, a], () => wheelset(k, d, { axle: .1, outside: 1.0 })));
-    k.sides(() => {
+    k.into('Side_frame*', [1.05, 0, 0]); k.sides(() => {
       if (style === 'blomberg') {
         k.extrude('truck', soften([[-e, r + .24], [-e, top - .06], [-e + .35, top], [-.72, top], [-.5, top - .12], [.5, top - .12], [.72, top], [e - .35, top], [e, top - .06], [e, r + .24], [base / 2 + .3, r + .27], [base / 2 - .3, r + .27], [base / 2 - .55, r + .16], [-base / 2 + .55, r + .16], [-base / 2 + .3, r + .27], [-base / 2 - .3, r + .27]], .08, 4), X - .08, X + .07, { plane: 'x', bevel: .02, crease: .9 });
         // Swing hangers carry the leaf spring pack between the wheels.
@@ -138,10 +139,10 @@ export function truckB(k, name, z, { d = 1.016, base = 2.743, style = 'blomberg'
         k.pipe('gear', [[X - .05, top - .02, o * (e - .04)], [X - .1, r + .1, o * (e + .04)], [.77, .16, o * (base / 2 + r * .82)], [.755, .07, o * (base / 2 + r * .72)]], .02, { bend: .12 });
       }
     });
-    for (const o of [-1, 1]) k.box('truck', [0, r + .28, o * (base / 2 + .5)], [1.96, .16, .1], { bevel: .02 });
+    k.into('Truck_bolster', [0, 1.65, 0]); for (const o of [-1, 1]) k.box('truck', [0, r + .28, o * (base / 2 + .5)], [1.96, .16, .1], { bevel: .02 });
     k.box('truck', [0, r + .3, 0], [2.0, .28, .5], { bevel: .04 });
     k.lathe('gear', [[0, 0], [.34, 0], [.34, .12], [.26, .16], [0, .16]], [0, r + .42, 0], [0, 1, 0], 32);
-    axles.forEach((a, i) => { const o = i ? .46 : -.46; k.lathe('gear', [[0, -.5], [.27, -.5], [.31, -.42], [.31, .42], [.27, .5], [0, .5]], [0, r + .02, a + o], [1, 0, 0], 20); k.box('gear', [.5, r - .04, a + o * .5], [.14, .56, .86], { bevel: .06 }); });
+    k.into('Traction_motors', [0, .95, 0]); axles.forEach((a, i) => { const o = i ? .46 : -.46; k.lathe('gear', [[0, -.5], [.27, -.5], [.31, -.42], [.31, .42], [.27, .5], [0, .5]], [0, r + .02, a + o], [1, 0, 0], 20); k.box('gear', [.5, r - .04, a + o * .5], [.14, .56, .86], { bevel: .06 }); });
   });
 }
 
@@ -150,7 +151,7 @@ export function freightTruck(k, name, z, { d = .914, base = 1.778 } = {}) {
   return k.node(name, [0, 0, z], () => {
     const r = d / 2, h = base / 2, X = 1.0;
     [h, -h].forEach((a, i) => k.node('Wheelset_' + (i + 1), [0, r, a], () => wheelset(k, d, { axle: .08, outside: 1.06 })));
-    k.sides(() => {
+    k.into('Side_frame*', [.85, 0, 0]); k.sides(() => {
       // Side frame: top chord, tension member and the two windows.
       const half = [[0, r + .30], [.42, r + .30], [h - .28, r + .21], [h - .14, r + .185], [h + .17, r + .175], [h + .2, r + .06], [h + .12, r + .085], [h - .12, r + .085], [h - .19, r + .03], [h - .24, r - .02], [.44, r - .245], [.33, r - .29], [0, r - .29]];
       const outline = [...half.map(([a, b]) => [a, b]), ...half.slice(1, -1).reverse().map(([a, b]) => [-a, b])];
@@ -171,7 +172,7 @@ export function freightTruck(k, name, z, { d = .914, base = 1.778 } = {}) {
       for (const o of [-1, 1]) k.box('gear', [X, r + .06, o * .215], [.12, .14, .06], { bevel: .01, r: [o * .3, 0, 0] });
       for (const a of [h, -h]) { const o = Math.sign(a); brakeShoe(k, a, r, r, -o); }
     });
-    k.box('truck', [0, r + .12, 0], [1.9, .2, .34], { bevel: .04 });
+    k.into('Truck_bolster', [0, .75, 0]); k.box('truck', [0, r + .12, 0], [1.9, .2, .34], { bevel: .04 });
     k.lathe('gear', [[0, 0], [.21, 0], [.21, .09], [.18, .11], [0, .11]], [0, r + .2, 0], [0, 1, 0], 32);
     for (const o of [-1, 1]) {
       // Brake beams between the shoes, with their struts.

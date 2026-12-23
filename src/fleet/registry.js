@@ -6,7 +6,7 @@ import { builders as car } from './freight-cars.js';
 // a published sheet: the page shows them with a "≈". `centers` only appears on
 // the page when it is sourced; the geometry always needs a value.
 const m = v => ft(...[v].flat());
-const L = (id, name, number, group, builder, shape, o) => ({ id, kind: 'loco', name, number, mark: 'NS', group, ...o, build: () => loco[builder]({ id, number, L: m(o.length), centers: m(o.centers), gallons: o.fuel, ...shape }) });
+const L = (id, name, number, group, builder, shape, o) => ({ id, kind: 'loco', name, number, mark: 'NS', group, ...o, build: () => loco[builder]({ id, number, L: m(o.length), centers: m(o.centers), gallons: o.fuel, cylinders: +(o.engine.match(/(?:FDL|GEVO)-(\d+)|EMD (\d+)/) ?? []).slice(1).find(Boolean) || 16, turbo: !/645E$/.test(o.engine), ...shape }) });
 const C = (id, name, number, group, builder, shape, o) => ({ id, kind: 'car', name, number, mark: 'NS', group, ...o, build: () => car[builder]({ id, L: m(o.length), W: m(o.width ?? [10, 6]), H: m(o.height), centers: m(o.centers), mark: ['NS', number], data: [o.load && `LD LMT ${o.load} LB`, o.tare && `LT WT ${o.tare} LB`].filter(Boolean), sizes: [['EXL', o.length], ['EXW', o.width], ['EXH', o.height]].filter(x => x[1]).map(([a, [f, i = 0]]) => { const n = Math.round(f * 12 + i); return `${a} ${Math.floor(n / 12)}-${n % 12}`; }), ...shape }) });
 
 const AC = 'Road, AC traction', DC = 'Road, DC traction', LOCAL = 'Local and switching', SLUG = 'Slugs';
