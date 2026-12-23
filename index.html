@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NS Trains, catálogo 3D da Norfolk Southern</title>
+  <meta name="description" content="Locomotivas e vagões da Norfolk Southern em 3D, com ficha técnica e exportação de imagem e de arquivos 3D.">
+  <meta name="theme-color" content="#fafafa">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0c0c'/%3E%3Cpath d='M7 9h18M7 14h18M7 19h18M7 24h18' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <a class="skip" href="#catalogo">Ir para o catálogo</a>
+  <header class="top">
+    <h1><a href="./">NS Trains</a></h1>
+    <p>Locomotivas e vagões da Norfolk Southern em 3D</p>
+    <a class="pill ghost" href="#catalogo">Ver catálogo</a>
+  </header>
+  <main>
+    <section class="bench" id="visualizador" aria-label="Visualizador">
+      <div class="stage" id="stage">
+        <canvas id="canvas" tabindex="0" role="img" aria-label="Modelo 3D"></canvas>
+        <div class="crop" id="crop" hidden></div>
+        <div class="stage-head">
+          <div><h2 id="title"></h2><p id="subtitle"></p></div>
+          <div class="stepper">
+            <button type="button" id="prev" aria-label="Modelo anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
+            <button type="button" id="next" aria-label="Próximo modelo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <div class="stage-foot">
+          <div class="seg" role="group" aria-label="Acabamento" id="finish"><button type="button" data-v="ns">Pintura</button><button type="button" data-v="clay">Branco MTR</button></div>
+          <label class="check"><input type="checkbox" id="track" checked><span>Trilho</span></label>
+          <div class="zoom"><button type="button" id="out" aria-label="Afastar">−</button><button type="button" id="fit">Ajustar</button><button type="button" id="in" aria-label="Aproximar">+</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="seg wide" role="tablist" aria-label="Painel" id="tabs">
+          <button type="button" role="tab" id="tab-sheet" aria-controls="sheet" data-v="sheet">Ficha</button><button type="button" role="tab" id="tab-export" aria-controls="export" data-v="export">Exportar</button>
+        </div>
+        <div id="sheet" role="tabpanel" aria-labelledby="tab-sheet" class="pane"></div>
+        <div id="export" role="tabpanel" aria-labelledby="tab-export" class="pane" hidden>
+          <fieldset><legend>Ângulo</legend><div class="angles" id="angles"></div>
+            <label class="slide"><span>Giro</span><input type="range" id="turn" min="-180" max="180" step="1"><output id="turn-out"></output></label>
+            <label class="slide"><span>Altura</span><input type="range" id="tilt" min="-12" max="90" step="1"><output id="tilt-out"></output></label>
+            <div class="seg wide" role="group" aria-label="Lente" id="lens"><button type="button" data-v="persp">Perspectiva</button><button type="button" data-v="flat">Plana</button></div>
+          </fieldset>
+          <fieldset><legend>Fundo</legend><div class="swatches" id="backgrounds"></div><label class="check"><input type="checkbox" id="shadow" checked><span>Sombra no chão</span></label></fieldset>
+          <fieldset><legend>Formato</legend><div class="chips" id="formats"></div><div class="seg wide" role="group" aria-label="Lado maior da imagem" id="sizes"><button type="button" data-v="1920">1920 px</button><button type="button" data-v="3840">3840 px</button><button type="button" data-v="7680">7680 px</button></div></fieldset>
+          <button type="button" class="pill solid" id="save-png">Baixar PNG</button>
+          <fieldset class="files"><legend>Arquivo 3D</legend><div class="downloads" id="downloads"></div><p class="note">Sai só o modelo, no acabamento escolhido, sem trilho. As peças vêm separadas e nomeadas.</p></fieldset>
+        </div>
+      </div>
+    </section>
+    <section class="catalogue" id="catalogo" aria-labelledby="cat-title">
+      <div class="cat-head"><h2 id="cat-title">Catálogo</h2><p>Todos os modelos estão na mesma escala.</p></div>
+      <div class="filters"><div class="seg" role="group" aria-label="Tipo" id="kinds"><button type="button" data-v="all">Todos</button><button type="button" data-v="loco">Locomotivas</button><button type="button" data-v="car">Vagões</button></div><input type="search" id="search" placeholder="Modelo, número ou carga" aria-label="Buscar no catálogo"></div>
+      <div id="grid"></div><p id="empty" hidden>Nenhum modelo com esse nome. Tente o número da locomotiva ou a carga do vagão.</p>
+    </section>
+  </main>
+  <footer><p>Estudo independente, sem vínculo com a Norfolk Southern. Os modelos foram construídos a partir de medidas publicadas; detalhes de carroceria são interpretação. O símbolo ≈ marca valor aproximado ou não confirmado em fonte primária. A frota muda: os dados são de dezembro de 2026.</p></footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
