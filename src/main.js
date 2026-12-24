@@ -1,4 +1,5 @@
 import { modelFormats, exportModel } from './export-model.js';
+import { codesOf } from './codes/models.js';
 import { byId, fleet, groups } from './fleet/registry.js';
 import { sources } from './fleet/sources.js';
 import './theme.js';
@@ -42,6 +43,7 @@ function sheet(m) {
     : [weight('load', 'Load limit') ?? weight('gross', 'Maximum gross weight') ?? cell('Load limit', 'Not confirmed'), size('length', 'Length')];
   const rows = loco ? [cell('Builder', m.maker), cell('Engine', `${about('engine')}${m.engine}`), cell('Axles', m.axles === 'C-C' ? '6, all powered' : '4, all powered', `${m.axles} arrangement`), size('width', 'Width'), size('height', 'Height'), m.showCenters && size('centers', 'Truck centers'), m.wheels && cell('Wheels', `${about('wheels')}${m.wheels} in`, `${nf(m.wheels * 25.4)} mm`), m.fuel && cell('Fuel', `${nf(m.fuel)} gal`, `${nf(m.fuel * 3.785411784)} L`), m.year && cell('First unit', m.year)]
     : [cell('Car type', m.en), size('width', 'Width'), size('height', 'Height'), m.showCenters && size('centers', 'Truck centers'), cell('Interior', m.inside), m.volume && cell('Capacity', `${about('volume')}${m.volume}`), weight('tare', 'Light weight'), m.load && weight('gross', 'Maximum gross weight')];
+  const codes = codesOf(m).join(' or '), open = codesOf(m)[0].replace(/x.*/, ''); rows.push(el('div', {}, el('dt', { textContent: 'AAR class code' }), el('dd', {}, el('a', { href: `${base}codes/?code=${open}`, textContent: codes }), ...(codes.includes('x') ? [el('small', { textContent: 'x is not settled by the published data' })] : []))));
   box.replaceChildren(el('span', { className: 'tag', textContent: m.group }), el('p', { className: 'lead', textContent: m.text }), el('dl', { className: 'figures' }, ...figures), el('dl', { className: 'rows' }, ...rows.filter(Boolean)),
     el('h3', { textContent: loco ? 'Service' : 'What it carries' }), el('p', { textContent: m.use }), ...(m.spot ? [el('h3', { textContent: 'How to spot it' }), el('p', { textContent: m.spot })] : []),
     el('h3', { textContent: 'Sources' }), el('ul', { className: 'links' }, ...m.src.map(s => el('li', {}, el('a', { href: sources[s][1], textContent: sources[s][0], target: '_blank', rel: 'noopener' })))), ...(m.kind === 'car' ? [el('p', { className: 'note', textContent: 'Dimensions are representative of the type. The painted number is illustrative.' })] : []));

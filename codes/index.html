@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AAR car type codes · NS Trains</title>
+  <meta name="description" content="Look up any AAR car type code, build one from the car, and search the whole list.">
+  <meta name="theme-color" content="#fafafa">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('ns-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { document.documentElement.dataset.theme = 'light'; }</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0c0c'/%3E%3Cpath d='M7 9h18M7 14h18M7 19h18M7 24h18' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/codes/codes.css">
+</head>
+<body>
+  <a class="skip" href="#catalog">Skip to all codes</a>
+  <header class="top">
+    <h1><a href="../"><span class="logo" role="img" aria-label="Norfolk Southern"></span><span>Trains</span></a></h1>
+    <p>AAR car type codes</p>
+    <nav class="pages" aria-label="Pages"><a href="../">Trains</a><a href="./" aria-current="page">Class codes</a><a href="../placards/">Placards</a></nav>
+    <button type="button" class="round" id="theme" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="moon" d="M16.5 11.8A7 7 0 0 1 8.2 3.5a7 7 0 1 0 8.3 8.3z"/><path class="sun" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M4.2 15.8l1.200-1.2M14.6 5.4l1.200-1.2"/></svg></button>
+  </header>
+  <main>
+    <section class="bench" id="lookup" aria-label="Lookup">
+      <div class="stage">
+        <form id="find" autocomplete="off">
+          <label for="code">AAR class code</label>
+          <input id="code" type="text" maxlength="4" spellcheck="false" autocapitalize="characters" aria-describedby="message" placeholder="C114">
+        </form>
+        <div id="answer" aria-live="polite"><h2 id="title"></h2><p id="message"></p></div>
+        <ol id="digits"></ol>
+        <div id="models"></div>
+      </div>
+      <form class="panel" id="builder" autocomplete="off">
+        <div class="pane">
+          <h2>Build a code</h2><p class="note">Pick the car and its features. The code updates as you go.</p>
+          <label class="field"><span>Car family</span><select id="family"></select></label>
+          <div id="fields"></div>
+          <button type="button" class="pill solid" id="copy">Copy code</button><p class="note" id="copied" role="status"></p>
+          <div class="files"><h3>About this family</h3><dl class="rows" id="about"></dl><p class="note" id="note"></p></div>
+        </div>
+      </form>
+    </section>
+    <section class="catalogue" id="catalog" aria-labelledby="cat-title">
+      <div class="cat-head"><h2 id="cat-title">All codes</h2><p id="total"></p></div>
+      <div class="filters"><input type="search" id="search" placeholder="Try plug door, 5,000 cu ft or 117J" aria-label="Search all codes"><label class="field inline"><span>Family</span><select id="only"></select></label></div>
+      <p id="count" role="status"></p>
+      <ul id="list"></ul><button type="button" class="pill ghost" id="more">Show more</button><p id="empty" hidden>No code matches that. Try fewer words, or build the code from its features above.</p>
+    </section>
+    <section class="catalogue facts" aria-labelledby="facts-title">
+      <div class="cat-head"><h2 id="facts-title">What the code does not tell you</h2><p>The code gives a type and size ranges. The exact figures belong to each car, and its owner records them in Umler, the industry equipment register.</p></div>
+      <dl class="rows" id="record"></dl>
+    </section>
+  </main>
+  <footer><p>Independent study, not affiliated with Norfolk Southern, Railinc or the AAR. The codes come from Appendix I and Appendix N of the <a id="source" target="_blank" rel="noopener"></a>, and the descriptions are in our own words. Typical cargo is general guidance and is not part of the code. Umler is a trademark of Railinc. Check the current manual before relying on a code.</p></footer>
+  <script type="module" src="/src/codes/main.js"></script>
+</body>
+</html>
