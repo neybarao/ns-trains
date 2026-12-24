@@ -1,4 +1,3 @@
-import '../theme.js';
 import { every, families, groups, read, source } from './catalog.js';
 
 const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };

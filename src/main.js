@@ -2,7 +2,6 @@ import { modelFormats, exportModel } from './export-model.js';
 import { codesOf } from './codes/models.js';
 import { byId, fleet, groups } from './fleet/registry.js';
 import { sources } from './fleet/sources.js';
-import './theme.js';
 import { angles, createViewer } from './viewer.js';
 
 const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -55,7 +54,7 @@ function select(id, { push = true, scroll = false } = {}) {
   if (push) history.pushState(null, '', `?model=${m.id}`); document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.id === m.id)); if (scroll) $('viewer').scrollIntoView();
   if (!viewer) return; say('Building the model');
   // Two frames let the title and message paint before the model is built.
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (state.id !== m.id || viewer.current?.entry === m) { if (state.id === m.id) say(''); return; } try { viewer.load(m); say(''); } catch (e) { console.error(e); say('This model could not be built. Pick another one in the catalog.'); } }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (state.id !== m.id || viewer.current?.entry === m) { if (state.id === m.id) say(''); return; } viewer.loadGently(m).then(done => { if (done) say(''); }).catch(e => { console.error(e); if (state.id === m.id) say('This model could not be built. Pick another one in the catalog.'); }); }));
 }
 const step = n => { const i = fleet.findIndex(m => m.id === state.id); select(fleet[(i + n + fleet.length) % fleet.length].id); };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); addEventListener('popstate', () => select(linked(), { push: false }));

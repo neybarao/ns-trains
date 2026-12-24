@@ -1,4 +1,3 @@
-import '../theme.js';
 import { byId, groups, placards } from './catalog.js';
 import { MAX, MIN, accepts, detailFor, draw } from './draw.js';
 

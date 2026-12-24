@@ -2,6 +2,7 @@ import * as T from 'three';
 import { assemblies, explode } from './kit/explode.js';
 import { drawLabels } from './labels.js';
 import { applyFinish } from './kit/materials.js';
+import { shading, unshaded } from './kit/shade.js';
 import { buildTrack, configureRenderer, createStudio } from './studio.js';
 
 const rad = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -139,8 +140,22 @@ export function createViewer(canvas, { overlay, room = () => [0, 0], onChange = 
     const box = footprint, on = view.track; track.visible = on; shadow.visible = view.shadow;
     shadow.position.set(0, on ? -.372 : -.034, 0); shadow.scale.set(box.max.x - box.min.x + (on ? 1.7 : 1.3) + view.explode * 1.6, 1, box.max.z - box.min.z + (on ? 3.4 : 1.5));
   };
-  function load(entry) {
-    clear(); current = { entry, ...entry.build() }; const { model, materials } = current;
+  function load(entry) { turn++; clear(); show({ entry, ...entry.build() }); }
+  // Same result in short steps, with room for taps and scrolling in between.
+  // Resolves to false when another model was asked for on the way.
+  let turn = 0;
+  async function loadGently(entry) {
+    const mine = ++turn, pause = () => new Promise(r => setTimeout(r)); clear();
+    const next = { entry, ...unshaded(() => entry.build()) }, drop = () => { next.model.traverse(o => o.geometry?.dispose()); Object.values(next.materials).forEach(m => m.dispose()); return false; };
+    await pause(); let end = performance.now() + 12;
+    for (const _ of shading(next.model)) if (performance.now() > end) { await pause(); if (mine !== turn) return drop(); end = performance.now() + 12; }
+    // Let the graphics driver prepare the materials before the first frame.
+    applyFinish(next.materials, view.finish); studio.mood({ clay: view.finish === 'clay' }); next.model.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    await pause(); await renderer.compileAsync(next.model, camera, scene); if (mine !== turn) return drop();
+    show(next); return true;
+  }
+  function show(next) {
+    current = next; const { model, materials } = current;
     model.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); applyFinish(materials, view.finish); closed = outline(model); settle(); footprint = new T.Box3().setFromPoints(corners);
     parts = assemblies(model); const l = footprint, size = l.max.z - l.min.z + 2.2; track = buildTrack(size); track.userData.points = [-1.3, 1.3].flatMap(x => [-size / 2, size / 2].map(z => new T.Vector3(x, -.37, z)));
     scene.add(model, track); studio.mood({ clay: view.finish === 'clay' }); if (view.explode > 0) pose(view.explode); else { studio.fit(model); ground(); } invalidate();
@@ -185,5 +200,5 @@ export function createViewer(canvas, { overlay, room = () => [0, 0], onChange = 
   canvas.addEventListener('keydown', e => { const k = { ArrowLeft: { turn: view.turn - 5 }, ArrowRight: { turn: view.turn + 5 }, ArrowUp: { tilt: view.tilt + 4 }, ArrowDown: { tilt: view.tilt - 4 }, '+': { zoom: view.zoom * 1.15 }, '=': { zoom: view.zoom * 1.15 }, '-': { zoom: view.zoom / 1.15 } }[e.key]; if (k) { e.preventDefault(); set(k); } });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); onLost(); }); canvas.addEventListener('webglcontextrestored', onRestored);
   resize();
-  return { view, load, set, go, open, shoot, resize, get current() { return current; } };
+  return { view, load, loadGently, set, go, open, shoot, resize, get current() { return current; } };
 }
