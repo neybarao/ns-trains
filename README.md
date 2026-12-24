@@ -6,7 +6,7 @@ Live at https://www.neybarao.com/ns-trains/
 
 ## What is in it
 
-- 21 locomotives and 19 railcars, modeled in code from published dimensions.
+- 21 locomotives and 36 railcars, modeled in code from published dimensions.
 - Exploded view of every model, from closed to fully open, with part names. Images and 3D files keep the position on screen, and the GLB carries an "Explode" animation.
 - Two finishes: railroad livery and white.
 - PNG up to 7680 px, with nine preset angles or a free one, with or without a background.
@@ -20,7 +20,7 @@ Live at https://www.neybarao.com/ns-trains/
 ```
 npm install
 npm run dev      # local server
-npm run verify   # builds all 40 models and draws every placard, reads every class code, and checks them
+npm run verify   # builds all 57 models and draws every placard, reads every class code, and checks them
 npm run posters  # redraws the catalog images (needs Playwright and a server on port 5180)
 npm run build
 ```
@@ -31,7 +31,7 @@ Every push to `main` publishes the page through GitHub Actions.
 
 - `src/fleet/registry.js`: model list, texts and figures. To add a variation, copy a line and change its parameters.
 - `src/fleet/sources.js`: sources cited in the sheets.
-- `src/fleet/locomotives.js` and `src/fleet/freight-cars.js`: how each family is built.
+- `src/fleet/locomotives.js`, `src/fleet/freight-cars.js` and `src/fleet/special-cars.js`: how each family is built. `src/fleet/trailer.js` has the highway trailer and its hitch.
 - `src/kit/`: shared parts such as trucks, couplers, cabs, lettering, the logo and the baked shading.
 - `k.into(name, shift)` in a builder: puts the shapes that follow into a named assembly and sets how far it moves when open. `src/kit/explode.js` does the moving.
 

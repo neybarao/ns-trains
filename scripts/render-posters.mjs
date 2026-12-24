@@ -1,4 +1,5 @@
-// Side elevations for the catalogue, all at 40 pixels per metre.
+// Side elevations for the catalogue, all at 40 pixels per metre. Articulated
+// cars are too long for that and shrink to the width of the picture.
 // Needs Playwright with Chromium and a running dev server:
 //   npm run dev -- --port 5180 & npm run posters
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -12,7 +13,7 @@ await page.evaluate(async url => {
   window.poster = (id, finish) => {
     viewer.set({ finish, track: false, shadow: false }); if (viewer.current?.entry.id !== id) viewer.load(byId[id]); viewer.go('side-left', true);
     const box = { l: 0, h: 0 }; viewer.current.model.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); box.l = Math.max(box.l, Math.abs(b.min.z), Math.abs(b.max.z)); box.h = Math.max(box.h, b.max.y); } });
-    const shot = viewer.shoot(Math.round(box.l * 2 * 1.02 * 40 * 2), null, 'tight'), out = document.createElement('canvas'); out.width = 1200; out.height = 272; const w = shot.width / 2, h = shot.height / 2, x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(shot, (1200 - w) / 2, 270 - h, w, h); return out.toDataURL('image/webp', .86).split(',')[1];
+    const fit = Math.min(1, 1190 / (box.l * 2 * 1.02 * 40)); const shot = viewer.shoot(Math.round(box.l * 2 * 1.02 * 40 * 2), null, 'tight'), out = document.createElement('canvas'); out.width = 1200; out.height = 272; const w = shot.width / 2 * fit, h = shot.height / 2 * fit, x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(shot, (1200 - w) / 2, 270 - h, w, h); return out.toDataURL('image/webp', .86).split(',')[1];
   };
 }, url);
 for (const finish of ['ns', 'clay']) { await mkdir(`public/posters/${finish}`, { recursive: true }); for (const id of await page.evaluate(() => window.ids)) if (!only.length || only.includes(id)) await writeFile(`public/posters/${finish}/${id}.webp`, Buffer.from(await page.evaluate(([i, f]) => window.poster(i, f), [id, finish]), 'base64')); }

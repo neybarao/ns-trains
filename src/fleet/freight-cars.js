@@ -1,12 +1,13 @@
 import { Kit, ft, mirrorOutline, range, soften, spread } from '../kit/kit.js';
 import { palette } from '../kit/materials.js';
+import { hitch, trailer } from './trailer.js';
 import { chassis, emblem, handBrake, ladder, marks, posts, reflectors, rung, stirrup } from '../kit/car-parts.js';
 
 
-const start = c => { const materials = palette(c.paint), k = new Kit(materials); k.ends_ = ['A', 'B']; return { k, materials, done: () => ({ model: k.finish(c.id), materials }) }; };
-const body = (k, sort, fn) => k.node('Body', [0, 0, 0], () => { k.into(sort); fn(); });
+export const start = c => { const materials = palette(c.paint), k = new Kit(materials); k.ends_ = ['A', 'B']; return { k, materials, done: () => ({ model: k.finish(c.id), materials }) }; };
+export const body = (k, sort, fn) => k.node('Body', [0, 0, 0], () => { k.into(sort); fn(); });
 // Exploded view: assemblies shared by most cars, on top of the raised sill.
-const FLOOR = ['Floor', [0, 1.7, 0]], SIDES = ['Side_wall*', [1.5, 1.9, 0]], ENDS = ['End_wall^', [0, 1.9, 1.5]], ROOF = ['Roof', [0, 3.5, 0]];
+export const FLOOR = ['Floor', [0, 1.7, 0]], SIDES = ['Side_wall*', [1.5, 1.9, 0]], ENDS = ['End_wall^', [0, 1.9, 1.5]], ROOF = ['Roof', [0, 3.5, 0]];
 
 // Pressed steel end with horizontal corrugations, facing +Z in local space.
 function corrugatedEnd(k, z, w, y0, y1, n) {
@@ -90,6 +91,11 @@ function flatcar(c) {
     else k.ends(e => { if (e > 0) { k.bar('gear', [w - .3, deck, zi - .1], [w - .3, deck + .55, zi - .1], .02); k.lathe('gear', [[.2, 0], [.22, .015], [.2, .03], [.17, .015]], [w - .3, deck + .55, zi - .1], [0, 1, 0], 24); } });
     if (c.tie) for (const x of [-w + .24, w - .24]) { k.box('gear', [x, deck + .04, 0], [.1, .06, 2 * zi - .6], { bevel: .008 }); for (const z of spread(30, -zi + .8, zi - .8)) k.box('cavity', [x, deck + .071, z], [.05, .003, .2], { bevel: 0 }); }
   });
+  if (c.trailer) {
+    // Two highway trailers, each on a hitch at its nose.
+    const l = c.trailer, at = l / 2 + .09; k.node('Hitches', [0, 0, 0], () => { k.into('Hitch', [0, 3.4, 0]); for (const s of [1, -1]) hitch(k, s * at + l / 2 - .92, deck, deck + 1.13); });
+    const a = trailer(k, 'Trailer_A', [0, deck, at], l, { code: 'NSRZ 145201' }); a.userData.shift = [0, 3.9, 0]; k.copy(a, 'Trailer_B', [0, deck, -at]);
+  }
   if (c.frames) k.node('Load', [0, 0, 0], () => {
     k.into((g, q, role) => role === 'load2' ? ['Vehicle_frames', [0, 4.8, 0]] : ['Load_stands', [0, 3.6, 0]]);
     // Stacks of vehicle frames chained to the deck.
@@ -132,17 +138,17 @@ function gondola(c) {
       k.box('body', [w + .03, H - .06, 0], [.17, .13, 2 * zi + .04], { bevel: .025 });
       k.extrude('body', [[-zi, y0 + .08], [-zi, y0 - .16], [-centers / 2, y0 - .16], [-centers / 2 + 1.4, y0 - .34], [centers / 2 - 1.4, y0 - .34], [centers / 2, y0 - .16], [zi, y0 - .16], [zi, y0 + .08]], w - .01, w + .05, { plane: 'x', bevel: .008 });
       posts(k, spread(bays, -zi + .1, zi - .1), w + .012, y0 + .04, H - .1, { w: .15, d: .075 });
-      for (const z of [zi - .42, -zi + .42]) { for (const y of spread(4, y0 + .2, H - .35)) rung(k, w + .02, z, y); stirrup(k, w + .02, z, y0 - .14); }
+      for (const z of [zi - .42, -zi + .42]) { if (c.tall) ladder(k, w + .02, z, y0 + .15, H - .3); else for (const y of spread(4, y0 + .2, H - .35)) rung(k, w + .02, z, y); stirrup(k, w + .02, z, y0 - .14); }
     });
     k.ends(e => {
       k.box('body', [0, (y0 + H) / 2, zi], [2 * w + .04, H - y0, t], { bevel: .006 }); k.box('body', [0, H - .06, zi + .03], [2 * w + .12, .13, .16], { bevel: .025 });
-      for (const y of spread(3, y0 + .3, H - .45)) k.extrude('body', soften([[-w + .1, y - .1], [w - .1, y - .1], [w - .16, y + .1], [-w + .16, y + .1]], .03), zi, zi + .08, { bevel: .02 });
-      k.at({ p: [0, 0, zi + .06], r: [0, -Math.PI / 2, 0] }, () => { for (const y of spread(4, y0 + .2, H - .35)) rung(k, 0, w - .36, y); }); if (e > 0) handBrake(k, H - .62, zi + .1, -.4);
+      for (const y of spread(c.tall ? 7 : 3, y0 + .3, H - .45)) k.extrude('body', soften([[-w + .1, y - .1], [w - .1, y - .1], [w - .16, y + .1], [-w + .16, y + .1]], .03), zi, zi + .08, { bevel: .02 });
+      k.at({ p: [0, 0, zi + .06], r: [0, -Math.PI / 2, 0] }, () => { if (c.tall) ladder(k, .02, w - .36, y0 + .15, H - .3); else for (const y of spread(4, y0 + .2, H - .35)) rung(k, 0, w - .36, y); }); if (e > 0) handBrake(k, c.tall ? 2.4 : H - .62, zi + .1, -.4);
     });
     const step = 2 * (zi - .1) / (bays - 1); emblem(k, w + .09, (y0 + H) / 2, 0, 4.4, { plate: 'body' }); k.sides(() => { k.rivets('body', [w + .115, H - .06, zi - .1], [w + .115, H - .06, -zi + .1], [1, 0, 0], { gap: .32 }); k.rivets('body', [w + .05, y0 + .02, zi - .2], [w + .05, y0 + .02, -zi + .2], [1, 0, 0], { gap: .4 }); });
     marks(k, c, w + .021, (y0 + H) / 2 + .34, zi - .2 - step, { size: step / 10, small: .042, right: { y: 1.5, z: zi - .1 - step * 1.5 } }); reflectors(k, w + .052, y0 - .06, -zi + .5, zi - .5, 9);
   });
-  return done();
+  if (c.tall) heap(k, w - .05, zi - .05, H - .3, .35); return done();
 }
 
 // Coils sit across the car in V shaped troughs.
@@ -193,7 +199,7 @@ function coveredHopper(c) {
     // Body shell with sloped end sheets.
     k.extrude('body', sec(0), -t, t, { bevel: .012, crease: .5 });
     k.ends(() => { const s0 = sec(0).map(([x, y]) => [x, y, t - .01]), s1 = sec(0).map(([x, y]) => [x, y < 2.9 ? 2.9 + (y - y0) * .02 : y, zi - .05]); k.loft('body', [s0, s1], { crease: .4 }); });
-    for (const i of range(n)) { const z = spread(n, t * (n - 1) / n * .97, -t * (n - 1) / n * .97)[i]; bay(k, z, t / n * .97, curved ? w - .36 : w - .04, y0 + .01, .56, { mouth: c.mouth ?? .4 }); }
+    for (const i of range(n)) { const z = spread(n, t * (n - 1) / n * .97, -t * (n - 1) / n * .97)[i]; bay(k, z, t / n * .97, curved ? w - .36 : w - .04, y0 + .01, .56, { mouth: c.mouth ?? .4 }); if (c.pneumatic) { k.bar('gear', [-w + .1, .47, z], [w - .1, .47, z], .075, { n: 18 }); k.sides(() => k.lathe('gear', [[.1, 0], [.1, .1], [.06, .12], [0, .12]], [w - .12, .47, z], [1, 0, 0], 18)); } }
     k.sides(() => {
       if (!curved) posts(k, spread(c.posts, -t, t), w - .01, y0, top - .3, { w: .1, d: .075 }); else k.box('body', [w + .005, top - .86, 0], [.05, .07, 2 * zi - .2], { bevel: .01 });
       k.box('body', [w + .01, y0 + (curved ? 1.08 : .02), 0], [.09, .16, 2 * zi - (curved ? .1 : 0)], { bevel: .02 }); if (curved) k.extrude('body', [[-zi, y0 + .04], [-zi, y0 - .12], [zi, y0 - .12], [zi, y0 + .04]], w - .34, w - .24, { plane: 'x' });
@@ -205,7 +211,8 @@ function coveredHopper(c) {
     });
     k.ends(e => { k.box('body', [0, 1.02, zi - .02], [2 * w, .16, .1], { bevel: .015 }); k.box('gear', [0, top + .13, zi - .2], [1.0, .025, .3], { bevel: .003 }); for (const x of [-.5, .5]) k.bar('body', [x, 1.1, zi - .05], [x, 2.95, zi - .12], .035, { n: 8 }); if (e > 0) handBrake(k, 2.0, zi - .0, -.9); });
     // Trough hatch with hold down bars.
-    k.box('hatch', [0, top + .1, 0], [.62, .14, 2 * zi - .8], { bevel: .05 }); for (const z of spread(n * 5, -zi + .6, zi - .6)) { k.box('hatch', [0, top + .175, z], [.7, .03, .06], { bevel: .008 }); for (const x of [-.36, .36]) k.box('gear', [x, top + .1, z], [.05, .14, .05], { bevel: .008 }); }
+    if (c.round) for (const z of spread(c.round, -zi + 1, zi - 1)) { k.lathe('hatch', [[.3, -.06], [.3, .1], [.34, .1], [.34, .14], [.2, .19], [0, .2]], [0, top + .02, z], [0, 1, 0], 32); for (const q of range(4)) k.box('gear', [Math.cos(q * 1.571 + .785) * .34, top + .13, z + Math.sin(q * 1.571 + .785) * .34], [.06, .08, .06], { bevel: .008 }); }
+    else k.box('hatch', [0, top + .1, 0], [.62, .14, 2 * zi - .8], { bevel: .05 }); if (!c.round) for (const z of spread(n * 5, -zi + .6, zi - .6)) { k.box('hatch', [0, top + .175, z], [.7, .03, .06], { bevel: .008 }); for (const x of [-.36, .36]) k.box('gear', [x, top + .1, z], [.05, .14, .05], { bevel: .008 }); }
     const step = 2 * t / (c.posts - 1), face = w + .002;
     if (curved) emblem(k, face + .006, 3.12, -.95, 2.6); else emblem(k, w + .078, 2.95, 0, 4.4, { plate: 'body' });
     k.sides(() => { k.rivets('body', [w + .03, top - .28, zi - .2], [w + .03, top - .28, -zi + .2], [1, 0, 0], { gap: .3 }); k.box('deck', [.62, top + .145, 0], [.3, .006, 2 * zi + .28], { bevel: 0 }); });
@@ -227,7 +234,12 @@ function openHopper(c) {
       k.loft('body', [[[-w, 2.33, zi - .02], [w, 2.33, zi - .02], [w, 2.33, zi - .06], [-w, 2.33, zi - .06]], [[-w, y0, t - .02], [w, y0, t - .02], [w, y0, t - .06], [-w, y0, t - .06]]], { crease: .2 }); k.box('body', [0, (2.3 + H) / 2, zi], [2 * w, H - 2.3, .04], { bevel: .008 }); k.box('body', [0, H - .06, zi + .02], [2 * w + .1, .13, .14], { bevel: .025 });
       for (const x of [-.75, 0, .75]) k.box('body', [x, (1.05 + H) / 2, zi + .04], [.12, H - 1.1, .08], { bevel: .015 }); k.box('body', [0, 1.02, zi - .02], [2 * w, .18, .12], { bevel: .015 }); if (e > 0) handBrake(k, 2.3, zi + .08, -.38);
     });
-    for (const z of spread(n, t * (n - 1) / n, -t * (n - 1) / n)) bay(k, z, t / n * .98, w - .04, y0 + .02, .5, { mouth: .3, wide: .8 });
+    for (const z of spread(n, t * (n - 1) / n, -t * (n - 1) / n)) bay(k, z, t / n * .98, w - .04, y0 + .02, .5, c.rapid ? { mouth: t / n * .8, wide: .74, gate: false } : { mouth: .3, wide: .8 });
+    if (c.rapid) {
+      // Lengthwise doors hinged at the sides, worked by a beam and air cylinder.
+      const m = t / n * .8; for (const z of spread(n, t * (n - 1) / n, -t * (n - 1) / n)) k.sides(() => { k.box('gear', [.42, .43, z], [.64, .035, 2 * m - .04], { r: [0, 0, .22], bevel: .006 }); for (const o of spread(4, -m + .2, m - .2)) { k.box('gear', [.44, .4, z + o], [.56, .05, .06], { r: [0, 0, .22], bevel: .008 }); k.bar('gear', [.1, .44, z + o], [.4, .36, z + o], .022, { n: 8 }); k.lathe('gear', [[.035, -.05], [.035, .05], [0, .05]], [.74, .51, z + o], [0, 0, 1], 12); } });
+      k.box('gear', [0, .46, 0], [.16, .1, 2 * t - .2], { bevel: .015 }); k.lathe('gear', [[0, 0], [.16, .02], [.18, .05], [.18, .9], [.15, .95], [.04, .95], [.04, 1.3], [0, 1.3]], [0, .72, t + .1], [0, 0, 1], 24);
+    }
     for (const z of spread(3, -t * .75, t * .75)) k.bar('body', [-w, H - .5, z], [w, H - .5, z], .04, { n: 10 });
     const step = 2 * t / (c.posts - 1); emblem(k, w + .083, 2.75, 0, 3.5, { plate: 'body' }); k.sides(() => k.rivets('body', [w + .1, H - .06, zi - .1], [w + .1, H - .06, -zi + .1], [1, 0, 0], { gap: .32 })); marks(k, c, w + .003, 2.6, t - .12, { size: step / 10, small: .04, right: { y: 1.75, z: t - step * .5 } }); reflectors(k, w + .073, y0, -t, t, 7);
   });
@@ -287,14 +299,14 @@ function tankcar(c) {
     });
     const y = yc + R;
     if (pressure) { k.lathe('body', [[.5, -.12], [.5, .34], [.47, .38], [0, .4]], [0, y, 0], [0, 1, 0], 40); k.lathe('gear', [[.53, .1], [.53, .14], [.5, .14]], [0, y, 0], [0, 1, 0], 40); k.studs('gear', range(20).map(i => [Math.cos(i * .314) * .515, y + .14, Math.sin(i * .314) * .515]), [0, 1, 0], .014); k.box('gear', [.5, y + .2, 0], [.06, .1, .16], { bevel: .01 }); k.lathe('gear', [[.09, 0], [.09, .16], [.05, .2], [0, .2]], [0, y - .01, 1.7], [0, 1, 0], 18); }
-    else { k.lathe('body', [[.33, -.08], [.33, .12], [.38, .12], [.38, .17], [.3, .21], [0, .23]], [0, y, .75], [0, 1, 0], 36); k.studs('gear', range(16).map(i => [Math.cos(i * .3927) * .27, y + .245, -.35 + Math.sin(i * .3927) * .27]), [0, 1, 0], .014); k.lathe('gear', [[.05, 0], [.05, .1], [.14, .12], [.14, .14], [.02, .15], [0, .15]], [.12, y + .28, -.35], [0, 1, 0], 18); k.pipe('gear', [[-.1, y + .27, -.35], [-.1, y + .42, -.35], [-.24, y + .42, -.35]], .035, { bend: .05, n: 12 }); for (const i of range(8)) k.bar('gear', [Math.cos(i * .785) * .36, y + .1, .75 + Math.sin(i * .785) * .36], [Math.cos(i * .785) * .36, y + .22, .75 + Math.sin(i * .785) * .36], .018, { n: 6 }); k.lathe('body', [[.3, -.08], [.3, .24], [.27, .27], [0, .28]], [0, y, -.35], [0, 1, 0], 32); k.lathe('gear', [[.1, -.05], [.1, .2], [.06, .26], [0, .26]], [0, y, -1.05], [0, 1, 0], 20); k.lathe('gear', [[.24, 0], [.24, .14], [.16, .26], [.16, .4], [.2, .4], [.2, .43], [0, .43]].reverse().map(([a, b]) => [a, -b]).reverse(), [0, yc - R + .03, 0], [0, 1, 0], 24); }
+    else { const drain = c.outlet !== false; k.lathe('body', [[.33, -.08], [.33, .12], [.38, .12], [.38, .17], [.3, .21], [0, .23]], [0, y, .75], [0, 1, 0], 36); k.studs('gear', range(16).map(i => [Math.cos(i * .3927) * .27, y + .245, -.35 + Math.sin(i * .3927) * .27]), [0, 1, 0], .014); k.lathe('gear', [[.05, 0], [.05, .1], [.14, .12], [.14, .14], [.02, .15], [0, .15]], [.12, y + .28, -.35], [0, 1, 0], 18); k.pipe('gear', [[-.1, y + .27, -.35], [-.1, y + .42, -.35], [-.24, y + .42, -.35]], .035, { bend: .05, n: 12 }); for (const i of range(8)) k.bar('gear', [Math.cos(i * .785) * .36, y + .1, .75 + Math.sin(i * .785) * .36], [Math.cos(i * .785) * .36, y + .22, .75 + Math.sin(i * .785) * .36], .018, { n: 6 }); k.lathe('body', [[.3, -.08], [.3, .24], [.27, .27], [0, .28]], [0, y, -.35], [0, 1, 0], 32); k.lathe('gear', [[.1, -.05], [.1, .2], [.06, .26], [0, .26]], [0, y, -1.05], [0, 1, 0], 20); if (drain) k.lathe('gear', [[.24, 0], [.24, .14], [.16, .26], [.16, .4], [.2, .4], [.2, .43], [0, .43]].reverse().map(([a, b]) => [a, -b]).reverse(), [0, yc - R + .03, 0], [0, 1, 0], 24); }
     // Longitudinal welds, saddle bolts, clamped piping and running board mesh.
     for (const a of [.9, 2.24]) k.box('body', [Math.cos(a) * (R + .003), yc + Math.sin(a) * (R + .003), 0], [.008, .03, 2 * (half - cap)], { r: [0, 0, a], bevel: 0 });
     k.sides(() => { for (const s of [-1, 1]) { const z = s * centers / 2; k.rivets('gear', [1.36, 1.24, z - .222], [1.36, yc - R * .5, z - .222], [0, 0, -1], { gap: .13, r: .013 }); k.rivets('gear', [1.36, 1.24, z + .222], [1.36, yc - R * .5, z + .222], [0, 0, 1], { gap: .13, r: .013 }); } k.box('deck', [.86, yc + R + .038, 0], [.42, .006, 2.58], { bevel: 0 }); k.rivets('gear', [1.392, 1.1, centers / 2 - .3], [1.392, 1.1, -centers / 2 + .3], [1, 0, 0], { gap: .5, r: .012 }); });
     k.ends(() => k.studs('gear', spread(7, -R * .66, R * .66).map(x => [x, yc - R * .84, half + .02]), [0, 0, 1], .016));
     // Lettering wraps with the shell, so it sits just proud of the widest line.
     const yb = yc + .18; curvedText(k, c.mark.join(' '), R + .009, yc, .3, half - cap - .3, .24, c.ink ?? 'mark'); (c.data ?? []).forEach((l, i) => curvedText(k, l, R + .009, yc, .3 - .24 - i * .11, half - cap - .3, .062, c.ink ?? 'mark')); (c.right ?? []).forEach((l, i) => curvedText(k, l, R + .009, yc, .3 - i * .115, -half * .45, .066, c.ink ?? 'mark')); void yb;
-    emblem(k, R + .02, yc + .02, 3.4, 3.4, { ink: c.ink ?? 'mark', word: false });
+    emblem(k, R + .02, yc + .02, ...(c.logo ?? [3.4, 3.4]), { ink: c.ink ?? 'mark', word: false });
     // Placard on both sides, as in the MTR hazard cards.
     if (c.placard) k.sides(() => { for (const z of [half - cap - .1]) k.at({ p: [1.42, 1.42, -z + .9], r: [Math.PI / 4, 0, 0] }, () => { k.box('safety', [0, 0, 0], [.012, .28, .28], { bevel: .003 }); k.box('red', [.007, 0, 0], [.004, .255, .255], { bevel: 0 }); }); });
     k.sides(() => { for (const z of spread(6, -centers / 2 + .6, centers / 2 - .6)) k.box('reflect', [1.392, 1.06, z], [.004, .1, .45], { bevel: 0 }); });
@@ -334,9 +346,9 @@ function autorack(c) {
   return done();
 }
 
-function container(k, y, h, l, role, ink, code) {
+export function container(k, y, h, l, role, ink, code) {
   const w = 1.295; k.box(role, [0, y + h / 2, 0], [2 * w - .06, h - .06, l - .08], { bevel: .01 });
-  k.sides(() => { for (const z of spread(44, -l / 2 + .3, l / 2 - .3)) k.box(role, [w - .022, y + h / 2, z], [.036, h - .34, l / 44 * .52], { bevel: .012 }); for (const q of [y + .08, y + h - .06]) k.box(role, [w - .04, q, 0], [.09, q > y + 1 ? .1 : .15, l - .1], { bevel: .015 }); for (const z of [-l / 2 + .08, l / 2 - .08, -6.1, 6.1]) { k.box(role, [w - .05, y + h / 2, z], [.12, h - .1, .15], { bevel: .015 }); for (const q of [y + .06, y + h - .06]) { k.box('gear', [w - .05, q, z], [.14, .12, .18], { bevel: .015 }); k.box('cavity', [w + .021, q, z], [.004, .05, .09], { bevel: 0 }); } } });
+  k.sides(() => { for (const z of spread(Math.round(l / .367), -l / 2 + .3, l / 2 - .3)) k.box(role, [w - .022, y + h / 2, z], [.036, h - .34, l / Math.round(l / .367) * .52], { bevel: .012 }); for (const q of [y + .08, y + h - .06]) k.box(role, [w - .04, q, 0], [.09, q > y + 1 ? .1 : .15, l - .1], { bevel: .015 }); for (const z of [-l / 2 + .08, l / 2 - .08, ...(l > 13 ? [-6.1, 6.1] : [])]) { k.box(role, [w - .05, y + h / 2, z], [.12, h - .1, .15], { bevel: .015 }); for (const q of [y + .06, y + h - .06]) { k.box('gear', [w - .05, q, z], [.14, .12, .18], { bevel: .015 }); k.box('cavity', [w + .021, q, z], [.004, .05, .09], { bevel: 0 }); } } });
   for (const z of spread(30, -l / 2 + .3, l / 2 - .3)) k.box(role, [0, y + h - .025, z], [2 * w - .3, .03, .16], { bevel: .008 });
   k.at({ p: [0, 0, l / 2] }, () => { for (const x of [-.62, .62]) { k.box(role, [x, y + h / 2, -.02], [1.18, h - .3, .05], { bevel: .012 }); for (const o of [-.3, .3]) { k.bar('gear', [x + o, y + .12, .03], [x + o, y + h - .12, .03], .018, { n: 8 }); k.box('gear', [x + o + .1, y + 1.1, .035], [.26, .04, .02], { bevel: .005 }); } } });
   k.sides(s => { k.box(role, [w - .018, y + h / 2 + .3, 0], [.05, 1.55, 5.3], { bevel: .008 }); k.logo(ink, [w + .009, y + h / 2 + .3, 0], 4.7); k.box(role, [w - .018, y + h - .42, s * (-l / 2 + 1.35)], [.05, .26, 1.7], { bevel: .006 }); k.text(ink, code, [w + .009, y + h - .42, s * (-l / 2 + 1.35)], .13); });

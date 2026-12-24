@@ -28,6 +28,8 @@ const roles = {
   panel: { color: 0x8a8d8f, rough: .5, skin: true },
   lining: { color: 0x5a5c5e, rough: .7, skin: true },
   timber: { color: 0x6c5843, rough: .85, skin: true },
+  bark: { color: 0x5b4a3b, rough: .95, skin: true },
+  wood: { color: 0xb99a6c, rough: .9 },
   load: { color: 0x1a1a1b, rough: .95 },
   coilsteel: { color: 0xb4b8bb, rough: .28, metal: .85 },
   accent2: { color: 0x5e3327, rough: .55, skin: true },
@@ -133,7 +135,7 @@ export function palette(paint = {}) {
   return set;
 }
 
-const clay = { cavity: 0x6f7173, glass: 0x2b3136, grille: 0xa9abab, letter: 0x55585a, mark: 0x55585a, steel: 0xd2d3d2, wheel: 0xcfd0ce, truck: 0xd9dad8, gear: 0xcfd0ce, frame: 0xdfe0de, hose: 0xbfc0bf, load: 0xc9cac8, reflect: 0xe0a21c, lining: 0xcfd0ce, hoodmark: 0x55585a, board2: 0xdfe0de, coilsteel: 0xd8d9d8, deck: 0xd6d7d5, inside: 0xc9cbc9, seat: 0x8a8d8d, screen: 0x3c4448 };
+const clay = { cavity: 0x6f7173, glass: 0x2b3136, grille: 0xa9abab, letter: 0x55585a, mark: 0x55585a, steel: 0xd2d3d2, wheel: 0xcfd0ce, truck: 0xd9dad8, gear: 0xcfd0ce, frame: 0xdfe0de, hose: 0xbfc0bf, load: 0xc9cac8, reflect: 0xe0a21c, lining: 0xcfd0ce, hoodmark: 0x55585a, board2: 0xdfe0de, coilsteel: 0xd8d9d8, deck: 0xd6d7d5, bark: 0xd2d3d1, wood: 0xe4e4e1, inside: 0xc9cbc9, seat: 0x8a8d8d, screen: 0x3c4448 };
 export function applyFinish(materials, finish) {
   for (const [role, m] of Object.entries(materials)) {
     const o = m.userData.livery, plain = finish === 'clay';

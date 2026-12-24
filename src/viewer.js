@@ -81,7 +81,7 @@ export function createViewer(canvas, { overlay, room = () => [0, 0], onChange = 
   function place(aspect, margin = 1.08) {
     const s = solve(aspect, margin), d = s.d / view.zoom, target = s.center.clone().addScaledVector(s.right, view.panX * s.th * s.d).addScaledVector(s.up, view.panY * s.tv * s.d);
     camera.fov = lenses[view.lens]; camera.aspect = aspect; camera.up.copy(s.up); camera.position.copy(target).addScaledVector(s.back, d); camera.lookAt(target);
-    camera.near = Math.max(.2, d - 34); camera.far = d + 40;
+    const deep = Math.max(34, footprint.max.z * 1.15 + 6); camera.near = Math.max(.2, d - deep); camera.far = d + deep + 6;
   }
   // The frame is the part of the stage that ends up in the exported image.
   function frame() {

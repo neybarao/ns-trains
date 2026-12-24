@@ -1,5 +1,5 @@
 // Every number on the page points back to one of these.
-const shop = 'https://www.thedieselshop.us/', ns = 'https://www.norfolksouthern.com/en/ship-by-rail/shipping-tools/equipment/', cn = 'https://www.cn.ca/-/media/Files/Our-Business/Equipment/';
+const shop = 'https://www.thedieselshop.us/', ns = 'https://www.norfolksouthern.com/en/ship-by-rail/shipping-tools/equipment/', gb = 'https://www.gbrx.com/wp-content/uploads/', cn = 'https://www.cn.ca/-/media/Files/Our-Business/Equipment/';
 export const sources = {
   roster: ['nsdash9.com, active roster', 'http://www.nsdash9.com/roster.html'],
   diesel: ['The Diesel Shop, data sheets', `${shop}DataEMDIndexRS.HTML`],
@@ -16,5 +16,25 @@ export const sources = {
   nsauto: ['Norfolk Southern, intermodal and automotive equipment', `${ns}intermodal-automotive-equipment`],
   greenbrier: ['Greenbrier, railcar catalog', 'https://www.gbrx.com/railcars/29000-gallon-general-service-tank-car/'],
   well: ['Greenbrier, 53 ft double-stack car', 'https://www.gbrx.com/manufacturing/north-america-rail/intermodal-units/53-all-purpose-double-stack-car/'],
+  csx: ['CSX, railroad equipment', 'https://www.csx.com/index.cfm/customers/resources/equipment/railroad-equipment'],
+  parts86: ['Model Railroader, 86-foot auto parts boxcar', 'https://www.pressreader.com/usa/model-railroader-9YXR/20221101/282368338490172'],
+  gbreefer: ['Greenbrier, 72 ft 3 in refrigerated boxcar', 'https://gbrx.com/?p=944'],
+  gbchips: ['Greenbrier, 7,100 cu ft woodchip gondola', `${gb}2021/06/7100-Cube-Woodchip-Gondola.pdf`],
+  heavy: ['TTX, heavy duty book', 'https://www.bnsflogistics.com/wp-content/uploads/2023/04/TTX-Heavy-Duty-Book.pdf'],
+  cnlog: ['CN, log car', `${cn}fp-log-car-en.pdf`],
+  rdl: ['Trinity, 2,480 cu ft RDL-A hopper', 'https://www.trinityrail.com/railcars/covered-hoppers/2480-cubic-foot-rdl-a-longitudinal-rapid-discharge-open-top-hopper/'],
+  gbpellet: ['Greenbrier, plastic pellet car', `${gb}2021/10/brochure-gbx-plastic-pellet-car.pdf`],
+  gbacid: ['Greenbrier, 13,900 gal tank car', `${gb}2021/06/13900-Gallon-DOT-111-Tank-Car.pdf`],
+  gbhcl: ['Greenbrier, 20,800 gal tank car', `${gb}2023/10/20800-Gallon-Tank-Car.pdf`],
+  gbstain: ['Greenbrier, 25,390 gal stainless steel tank car', 'https://www.gbrx.com/?p=3132'],
+  gbco2: ['Greenbrier, carbon dioxide tank car', `${gb}2026/04/CO2-Tank-Car.pdf`],
+  gbstack: ['Greenbrier, intermodal car brochure', `${gb}2021/10/2016-intermodal-car-brochure-v5-lores-1.pdf`],
+  gbmaxi: ['Greenbrier, Maxi-Stack I', 'https://gbrx.com/?p=1024'],
+  gb89: ['Greenbrier, 89 ft heavy-duty flatcar', 'https://www.gbrx.com/railcars/89-heavy-duty-flatcar/'],
+  f89: ['Trains.com, TTX 89-foot flatcar', 'https://www.trains.com/mrr/news-reviews/reviews/staff-reviews/athearn-trains-ho-scale-ttx-89-foot-flatcar/'],
+  orer: ['Atlas Rescue Forum, TTX reporting marks and register data', 'https://atlasrescueforum.proboards.com/thread/5568/ttx-reporting-marks-orer-data'],
+  ttx: ['TTX, equipment', 'https://ttx.com/about/equipment/'],
+  caboose: ['Heart of Dixie Railroad Museum, cabooses X458 and X461', 'https://www.hodrrm.org/body.cfm?id=948'],
+  bays: ['HawkinsRails, Southern Railway bay window cabooses', 'https://hawkinsrails.net/mainlines/sou/sou_bays.html'],
   cn: ['CN, rotary coal gondola', `${cn}Coal-rotary-gondola-en.pdf`],
 };

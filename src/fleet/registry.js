@@ -1,6 +1,9 @@
 import { ft } from '../kit/kit.js';
 import { builders as loco } from './locomotives.js';
-import { builders as car } from './freight-cars.js';
+import { builders as freight } from './freight-cars.js';
+import { builders as special } from './special-cars.js';
+
+const car = { ...freight, ...special };
 
 // Sizes are [feet, inches]. Fields listed in `approx` could not be confirmed in
 // a published sheet: the page shows them with a "≈". `centers` only appears on
@@ -10,8 +13,8 @@ const L = (id, name, number, group, builder, shape, o) => ({ id, kind: 'loco', n
 const C = (id, name, number, group, builder, shape, o) => ({ id, kind: 'car', name, number, mark: 'NS', group, ...o, build: () => car[builder]({ id, L: m(o.length), W: m(o.width ?? [10, 6]), H: m(o.height), centers: m(o.centers), mark: ['NS', number], data: [o.load && `LD LMT ${o.load} LB`, o.tare && `LT WT ${o.tare} LB`].filter(Boolean), sizes: [['EXL', o.length], ['EXW', o.width], ['EXH', o.height]].filter(x => x[1]).map(([a, [f, i = 0]]) => { const n = Math.round(f * 12 + i); return `${a} ${Math.floor(n / 12)}-${n % 12}`; }), ...shape }) });
 
 const AC = 'Road, AC traction', DC = 'Road, DC traction', LOCAL = 'Local and switching', SLUG = 'Slugs';
-const BOX = 'Boxcars', STEEL = 'Steel', FLAT = 'Flatcars', BULK = 'Bulk', TANK = 'Tank cars', AUTO = 'Automotive and intermodal';
-export const groups = { loco: [AC, DC, LOCAL, SLUG], car: [BOX, STEEL, FLAT, BULK, TANK, AUTO] };
+const BOX = 'Boxcars', STEEL = 'Steel', FLAT = 'Flatcars', BULK = 'Bulk', TANK = 'Tank cars', AUTO = 'Automotive', INTER = 'Intermodal', SERVICE = 'Service';
+export const groups = { loco: [AC, DC, LOCAL, SLUG], car: [BOX, STEEL, FLAT, BULK, TANK, INTER, AUTO, SERVICE] };
 
 const brown = 0x5b3125, black = 0x232527, grey = 0x8f9391, dark = 0x17181a, frame = { body: { color: black, rough: .55, coat: 0 } };
 const wagon = (body, more = {}) => ({ body: { color: body, rough: .55, coat: 0 }, ...more });
@@ -87,6 +90,12 @@ export const fleet = [
   C('boxcar-50', '50 ft boxcar', '472300', BOX, 'boxcar', { door: m(12), plug: false, posts: 5, paint: wagon(0x2a2c2e, { accent2: { color: 0x2f3134, rough: .5 } }) }, {
     en: '50\' high cube boxcar', length: [58, 2], width: [10, 7.875], height: [17, 0], centers: [40, 10], tare: 73000, load: 213000, gross: 286000, volume: '6,276 cu ft',
     text: 'A sliding-door boxcar, shorter and able to carry more weight. Dimensions come from the current Greenbrier model.', use: 'Paper, wood products and general freight', src: ['greenbrier'] }),
+  C('boxcar-86', '86 ft auto parts boxcar', '868250', BOX, 'boxcar', { door: m(20), plug: true, posts: 8, end: 1.2, paint: wagon(brown, { accent2: { color: 0x63372a, rough: .5 } }) }, {
+    en: '86\' high cube auto parts boxcar', length: [92, 8], width: [10, 6], height: [17, 0], centers: [64, 0], load: 140000, volume: 'about 10,000 cu ft', inside: '86 ft 6 in × 9 ft 6 in × 13 ft', approx: ['length', 'width', 'height', 'load', 'volume'],
+    text: 'An equipped boxcar for large, light parts such as body panels. Racks fit inside, and a 20 ft opening on each side takes forklifts. Inside sizes come from the CSX guide.', use: 'Stampings and other auto parts', src: ['csx', 'parts86'] }),
+  C('reefer-72', '72 ft refrigerated boxcar', '172300', BOX, 'reefer', { door: m(12), paint: wagon(0xe4e5e1, { accent2: { color: 0xdadbd7, rough: .5 }, engine: { color: 0xc9cbc8, rough: .5 }, lining: { color: 0xe8e8e5, rough: .6 } }) }, {
+    en: '72\' refrigerated boxcar', length: [82, 5.8125], width: [10, 7], height: [16, 11.94], centers: [58, 0], tare: 102000, load: 184800, gross: 286000, volume: '7,657 cu ft', inside: '72 ft 3 in × 9 ft 1 in × 11 ft 11 in',
+    text: 'An insulated box with its own diesel cooling unit at one end. Dimensions come from the Greenbrier model. The NS number is only illustrative.', use: 'Frozen food, produce and beverages', src: ['gbreefer'] }),
   C('covered-coil', 'Covered coil car', '167400', STEEL, 'coilcar', { cover: true, troughs: 4, end: .72, paint: frame }, {
     en: 'Covered coil car', length: [51, 11], width: [10, 3], height: [14, 0], centers: [34, 6], tare: 61000, load: 225000, gross: 286000, inside: '42 ft × 7 ft 4 in × 3 ft',
     text: "V-shaped cross troughs hold the coils, and a single cover keeps the steel dry. This is the \"Cross-Trough Coil Car\" in the MTR screens.", use: 'Steel coils that must stay dry', src: ['nscars'] }),
@@ -99,6 +108,9 @@ export const fleet = [
   C('gondola-65', '65 ft gondola', '196450', STEEL, 'gondola', { bays: 17, paint: wagon(brown) }, {
     en: '65\' gondola', length: [70, 7], width: [10, 1], height: [9, 5], centers: [56, 0], tare: 70400, load: 215600, gross: 286000, approx: ['tare', 'load', 'height', 'length'],
     text: 'The long gondola, for pieces that do not fit in 52 ft.', use: 'Beams, rail and pipe', src: ['nscars'] }),
+  C('woodchip', 'Woodchip gondola', '143100', BULK, 'gondola', { bays: 17, tall: true, end: .72, paint: { ...frame, load: 0xb28a58 } }, {
+    en: '7,100 cu ft woodchip gondola', length: [67, 0], width: [10, 8], height: [15, 5.75], centers: [46, 3], showCenters: true, tare: 73500, load: 212500, gross: 286000, volume: '7,100 cu ft', inside: '62 ft 7 in × 9 ft 9 in × 11 ft 11 in',
+    text: 'Tall sides, because chips are light and fill the car long before it reaches its weight limit. Dimensions come from the Greenbrier model.', use: 'Wood chips for paper mills', src: ['gbchips'] }),
   C('centerbeam', '73 ft center beam', '119800', FLAT, 'centerbeam', { paint: wagon(0x2b2d30) }, {
     en: '73\' center beam flat', length: [80, 0], height: [15, 6], centers: [60, 0], tare: 62700, load: 223500, gross: 286200, approx: ['gross'],
     text: 'A flatcar with a truss down the middle. The load is strapped to both sides and has to be unloaded evenly.', use: 'Lumber, panels and wallboard', src: ['nscars'] }),
@@ -111,32 +123,74 @@ export const fleet = [
   C('frame-flat', '89 ft frame flat', '104220', FLAT, 'flatcar', { deck: m([3, 6]), belly: .6, floor: 'steel', frames: true, paint: wagon(0x2b2d30) }, {
     en: '89\' vehicle frame flat', length: [93, 11], width: [9, 3], height: [6, 3], centers: [66, 0], tare: 67500, load: 157400,
     text: 'A flatcar with racks that carry stacked pickup truck frames from stamping plants to assembly plants.', use: 'Vehicle frames', src: ['nsauto'] }),
+  C('depressed-flat', 'Depressed-center flatcar', '185410', FLAT, 'depressed', { well: m(25), deck: m([2, 2]), paint: { ...wagon(0x2b2d30), engine: { color: 0x7f8a86, rough: .5 } } }, {
+    en: '25\' depressed center flat', length: [57, 0], width: [9, 6], height: [14, 6], centers: [40, 8], tare: 70000, load: 244780, inside: '25 ft low deck, 2 ft 2 in above the rail', approx: ['length', 'width', 'height'],
+    text: 'The deck drops between the trucks so tall loads clear bridges and tunnels. Deck and weights come from a four-axle TTX class. The height includes the transformer shown here.', use: 'Transformers, turbines and other tall machinery', src: ['heavy'] }),
+  C('pulpwood', 'Pulpwood car', '112150', FLAT, 'pulpwood', { paint: wagon(0x2b2d30) }, {
+    en: 'Bulkhead pulpwood car', length: [56, 8.5], width: [10, 4], height: [14, 0], centers: [43, 11], showCenters: true, load: 160000, approx: ['width', 'height', 'load'],
+    text: 'Logs of about 5 ft lie crosswise in two rows. The deck slopes to the middle, so they lean on each other. Length and truck centers come from an equivalent CN log car.', use: 'Pulpwood for paper mills', src: ['cnlog', 'csx'] }),
   C('coal-gondola', 'Coal gondola', '10250', BULK, 'coalGondola', { paint: wagon(0x3a3c3e) }, {
     en: 'Rotary dump coal gondola', length: [53, 1], width: [10, 6], height: [12, 6], centers: [40, 6], showCenters: true, gross: 286000, volume: 'about 4,000 cu ft', approx: ['width', 'height', 'gross', 'volume'],
     text: 'One coupler rotates on its own axis, so the car is turned upside down without being uncoupled from the train. The light-colored end marks that coupler. Dimensions come from an equivalent CN model.', use: 'Coal for power plants and ports', src: ['cn'] }),
   C('open-hopper', 'Open-top hopper', '148900', BULK, 'openHopper', { bays: 3, posts: 11, paint: wagon(black) }, {
     en: 'Open top hopper', length: [45, 0], width: [10, 7.5], height: [13, 10], centers: [32, 5.5], showCenters: true, tare: 50950, load: 235050, gross: 286000, volume: '2,900 cu ft',
     text: 'It loads from above and unloads through sloped chutes in the floor. Dimensions come from the Greenbrier aggregate model.', use: 'Crushed stone, ore and coal', src: ['greenbrier'] }),
+  C('rapid-hopper', 'Rapid discharge hopper', '149600', BULK, 'openHopper', { bays: 2, posts: 9, rapid: true, paint: wagon(0x74787a, { letter: dark }) }, {
+    en: '2,480 cu ft rapid discharge hopper', length: [44, 11.5], width: [10, 7.5], height: [13, 5], centers: [29, 11.5], showCenters: true, tare: 55990, load: 230750, gross: 286000, volume: '2,480 cu ft', approx: ['tare', 'load'],
+    text: 'Doors along the length of the car open together by air, so a train can unload while it rolls over the pit. Dimensions come from the Trinity RDL-A model.', use: 'Crushed stone, ballast and coal', src: ['rdl'] }),
   C('covered-hopper', 'Jumbo covered hopper', '257400', BULK, 'coveredHopper', { bays: 3, posts: 13, paint: wagon(grey, { letter: dark, hatch: 0x9da09e }) }, {
     en: 'Jumbo covered hopper', length: [60, 1], width: [10, 8], height: [15, 6], centers: [45, 9], tare: 63600, load: 222400, gross: 286000, volume: '5,161 cu ft',
     text: 'Three compartments with a continuous roof hatch and gates underneath.', use: 'Grain, feed and plastics', src: ['nscars'] }),
   C('cement-hopper', 'Cement hopper', '291130', BULK, 'coveredHopper', { bays: 2, curved: true, sizes: [], slope: 1.3, posts: 9, end: .72, mouth: .45, paint: wagon(0x9b9e9b, { letter: dark, hatch: 0xa6a9a7 }) }, {
     en: 'Small cube covered hopper', length: [41, 11.5], width: [10, 8], height: [15, 3], centers: [29, 6], tare: 52000, load: 234000, gross: 286000, volume: '3,250 cu ft',
     text: 'Short because the load is dense: it reaches the weight limit before the volume limit. Dimensions come from the Greenbrier model.', use: 'Cement and sand', src: ['greenbrier'] }),
+  C('plastic-hopper', 'Plastic pellet hopper', '295250', BULK, 'coveredHopper', { bays: 4, posts: 17, round: 10, pneumatic: true, slope: 1.6, paint: wagon(0xaeb2b0, { letter: dark, hatch: 0xc3c6c4 }) }, {
+    en: '6,250 cu ft plastic pellet hopper', length: [68, 0], width: [10, 4.75], height: [15, 6], centers: [54, 2], showCenters: true, tare: 66500, load: 219500, gross: 286000, volume: '6,250 cu ft', approx: ['length'],
+    text: 'Long, with ten round hatches and pneumatic outlets, so the pellets are sucked out without touching the ground. Dimensions come from the Greenbrier model.', use: 'Plastic resin pellets', src: ['gbpellet'] }),
   C('tank-117', 'DOT-117 tank car', '290117', TANK, 'tankcar', { R: 1.508, shell: 16.6, axis: 2.62, ink: 'letter', placard: true, right: ['DOT 117J100W', 'CAPY 29000 GAL'], paint: wagon(0x1f2123, {}) }, {
     en: '29,000 gal general service tank car', length: [59, 3.5], width: [10, 8], height: [15, 6], centers: [45, 9], showCenters: true, tare: 86350, load: 199650, gross: 286000, volume: '29,000 gal',
     text: 'A tank with a thicker shell, a thermal jacket and head shields, the current standard for flammable liquids. In practice almost all tank cars belong to leasing companies, not to the railroad.', use: 'Ethanol, crude oil and chemicals', src: ['greenbrier'] }),
   C('tank-pressure', 'Pressure tank car', '337020', TANK, 'tankcar', { R: 1.524, shell: 18.45, axis: 2.66, pressure: true, ink: 'mark', placard: true, right: ['DOT 112J340W', 'CAPY 33700 GAL'], railDrop: .45, paint: wagon(0xc6c8c5) }, {
     en: '33,700 gal LPG tank car', length: [65, 6.5], width: [10, 6], height: [15, 6], centers: [52, 0], showCenters: true, tare: 100600, load: 162400, gross: 263000, volume: '33,700 gal', approx: ['width'],
     text: 'It carries liquefied gases under pressure. Every valve sits inside a single protected dome on top, and there is no bottom outlet.', use: 'LPG, ammonia and propane', src: ['greenbrier'] }),
+  C('tank-acid', 'Sulfuric acid tank car', '213900', TANK, 'tankcar', { R: 1.272, shell: 11.09, axis: 2.42, railDrop: 0, ink: 'letter', placard: true, outlet: false, logo: [1.55, 2.3], right: ['DOT 111A100W2', 'CAPY 13900 GAL'], paint: wagon(0x1f2123) }, {
+    en: '13,900 gal sulfuric acid tank car', length: [42, 5.5], width: [10, 5], height: [15, .875], centers: [28, 11], showCenters: true, tare: 56290, load: 206710, gross: 263000, volume: '13,900 gal',
+    text: 'A short, narrow tank, because acid is almost twice as heavy as water. It is loaded and unloaded from the top. Dimensions come from the Greenbrier model.', use: 'Sulfuric acid', src: ['gbacid'] }),
+  C('tank-hcl', 'Hydrochloric acid tank car', '220800', TANK, 'tankcar', { R: 1.415, shell: 13.4, axis: 2.52, ink: 'mark', placard: true, outlet: false, logo: [2.3, 2.7], right: ['RUBBER LINED', 'CAPY 20800 GAL'], paint: wagon(0xd5d6d2) }, {
+    en: '20,800 gal hydrochloric acid tank car', length: [50, 0], width: [10, 2], height: [14, 7], centers: [36, 11.375], showCenters: true, tare: 60800, load: 202200, gross: 263000, volume: '20,384 gal', approx: ['length'],
+    text: 'A medium tank for hydrochloric acid, which needs a lining to protect the steel. Dimensions come from the Greenbrier model.', use: 'Hydrochloric acid', src: ['gbhcl'] }),
+  C('tank-stainless', 'Stainless steel tank car', '225390', TANK, 'tankcar', { R: 1.43, shell: 16.6, axis: 2.6, ink: 'mark', right: ['STAINLESS STEEL', 'CAPY 25390 GAL'], paint: { body: { color: 0xb9bdbf, rough: .3, metal: .75, coat: 0 } } }, {
+    en: '25,390 gal stainless steel tank car', length: [59, 9.125], width: [10, 6.625], height: [15, 5.5], centers: [46, 3.375], showCenters: true, tare: 90200, load: 195800, gross: 286000, volume: '25,390 gal',
+    text: 'Stainless steel keeps the product pure and resists corrosion. Dimensions come from the Greenbrier model.', use: 'High-purity and corrosive chemicals', src: ['gbstain'] }),
+  C('tank-co2', 'Carbon dioxide tank car', '222050', TANK, 'tankcar', { R: 1.52, shell: 13.1, axis: 2.62, pressure: true, ink: 'mark', placard: true, railDrop: .45, logo: [2.2, 2.6], right: ['DOT 105J500W', 'CAPY 22000 GAL'], paint: wagon(0xe6e7e3) }, {
+    en: '22,000 gal carbon dioxide tank car', length: [55, 0], width: [10, 8], height: [15, 6], centers: [42, 0], showCenters: true, tare: 100000, load: 186000, gross: 286000, volume: '22,000 gal', approx: ['width', 'height'],
+    text: 'An insulated pressure tank with a thick shell, built for a gas that is shipped cold and liquid. Length, weights and volume come from the Greenbrier model.', use: 'Liquid carbon dioxide', src: ['gbco2'] }),
   C('autorack-tri', 'Tri-level autorack', '697300', AUTO, 'autorack', { decks: [2.75, 4.3], badge: 'TRI LEVEL' }, {
     en: 'Tri-level autorack', length: [93, 8], width: [10, 8], height: [19, 0], centers: [66, 0], tare: 98700, load: 74000,
     text: 'Three decks for passenger cars, enclosed by perforated panels against vandalism and stones.', use: 'Cars and sedans', src: ['nsauto'] }),
   C('autorack-bi', 'Bi-level autorack', '698140', AUTO, 'autorack', { decks: [3.35], badge: 'BI LEVEL', paint: { roof: 0xb7793f, flat: 0x5b3125 } }, {
     en: 'Bi-level autorack', length: [93, 10], width: [10, 7], height: [19, 0], centers: [66, 0], tare: 98700,
     text: 'Two taller decks for vehicles that do not fit in the tri-level car.', use: 'SUVs, pickups and vans', src: ['nsauto'] }),
-  C('well-53', '53 ft well car', '530118', AUTO, 'wellcar', { paint: wagon(0x2b2d30) }, {
+  C('autorack-uni', 'Uni-level autorack', '695800', AUTO, 'autorack', { decks: [], badge: 'UNI LEVEL', paint: { roof: 0x9ea2a3, flat: 0x2a2c2f } }, {
+    en: 'Uni-level autorack', length: [86, 2], width: [10, 8], height: [18, 6], centers: [62, 0], tare: 88300, load: 131700, gross: 220000, inside: '81 ft 6 in × 10 ft',
+    text: 'A single enclosed deck for vehicles too tall for any two-level car. It carries two to four of them.', use: 'Trucks, buses and large vans', src: ['nsauto'] }),
+  C('well-53', '53 ft well car', '530118', INTER, 'wellcar', { paint: wagon(0x2b2d30) }, {
     en: '53\' double-stack well car', length: [76, 9.25], width: [9, 11.94], height: [20, 2], centers: [63, 0], tare: 55000, load: 165000, gross: 220000, approx: ['height'],
     text: 'The lower container rides in a well between the trucks, which lets two be stacked and still clear the tunnels. The height assumes two 9 ft 6 in containers.', use: 'Domestic and international containers', src: ['well'] }),
+  C('well-53-3', '53 ft three-unit well car', '530340', INTER, 'stackcar', { units: 3, unit: 18.86, box: 53, d: .965, paint: wagon(0x2b2d30) }, {
+    en: 'Three-unit 53\' articulated well car', length: [203, 9.75], width: [10, 8], height: [20, 3], centers: [61, 10.5], tare: 125000, load: 360000, gross: 485000,
+    text: 'Three wells share four trucks. Fewer couplers mean less slack and less weight for each container. Dimensions come from the Greenbrier model.', use: 'Domestic containers', src: ['gbstack'] }),
+  C('well-40-5', '40 ft five-unit well car', '540265', INTER, 'stackcar', { units: 5, unit: 15.09, box: 40, d: .965, paint: wagon(brown) }, {
+    en: 'Five-unit 40\' articulated well car', length: [265, 3.5], width: [10, 2.75], height: [20, 2], centers: [49, 6], tare: 183000, load: 619000, gross: 802000, approx: ['height', 'load'],
+    text: 'Five wells on six trucks, for ten 40 ft containers. It is the longest car in the catalog. Dimensions come from the Greenbrier Maxi-Stack I. The load is the gross weight minus the empty weight.', use: 'International containers', src: ['gbmaxi'] }),
+  C('spine-car', 'Five-unit spine car', '256150', INTER, 'spinecar', { units: 5, unit: 14.55, box: 45, d: .838, paint: wagon(0x2b2d30) }, {
+    en: 'Five-unit articulated spine car', length: [256, 0], width: [9, 2], height: [16, 4], centers: [47, 9], approx: ['length', 'width', 'height'],
+    text: 'No deck at all: a center beam with tire pads and hitches, to save weight. Each unit takes one trailer, up to 45 ft in this version. The length comes from a register entry quoted by TTX enthusiasts.', use: 'Highway trailers', src: ['orer', 'ttx'] }),
+  C('piggyback-flat', '89 ft piggyback flatcar', '147890', INTER, 'flatcar', { deck: m([3, 7.625]), belly: .6, floor: 'steel', trailer: m(45), paint: wagon(0x2b2d30) }, {
+    en: '89\' trailer flatcar', length: [94, 8], width: [9, 3], height: [17, 2], centers: [66, 0], approx: ['height'],
+    text: 'The classic trailer-on-flatcar: two 45 ft trailers on one long deck, each held by a hitch at the nose. Car dimensions come from a Greenbrier 89 ft flatcar, and the height includes the trailers.', use: 'Highway trailers', src: ['gb89', 'f89'] }),
+  C('caboose', 'Bay window caboose', '555761', SERVICE, 'caboose', { paint: { body: { color: 0x86221b, rough: .5, coat: .1 }, roof: { color: 0x26282a, rough: .6, metal: 0 }, safety: { color: 0xe3b21c, rough: .5 }, panel: { color: 0xb9bcbc, rough: .4 }, timber: { color: 0x77603f, rough: .8 } } }, {
+    en: 'Bay window caboose', length: [40, 0], width: [10, 6], height: [15, 2], centers: [27, 0], tare: 52900, approx: ['length', 'width', 'height'],
+    text: 'Inherited from Southern Railway, which had these built in the early 1970s. The crew watched the train from the side bays. A few remain as shoving platforms for reverse moves.', use: 'Local moves and work trains', src: ['caboose', 'bays'] }),
 ];
 export const byId = Object.fromEntries(fleet.map(x => [x.id, x]));
