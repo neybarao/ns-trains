@@ -12,6 +12,7 @@ Live at https://www.neybarao.com/ns-trains/
 - PNG up to 7680 px, with nine preset angles or a free one, with or without a background.
 - GLB, USDZ, OBJ and STL files for each model, with separate named parts.
 - Placard generator at `/placards/`: 26 hazmat placards and 6 markings as PNG or SVG, from 20 to 4096 px, with wording, ID number, compatibility group and the white square rail background.
+- Class code catalog at `/codes/`: look up an AAR car type code, build one from the car's features, and search every code in the Umler manual.
 - Light and dark mode. It follows the system until you pick one.
 
 ## Commands
@@ -19,7 +20,7 @@ Live at https://www.neybarao.com/ns-trains/
 ```
 npm install
 npm run dev      # local server
-npm run verify   # builds all 40 models and draws every placard, and checks both
+npm run verify   # builds all 40 models and draws every placard, reads every class code, and checks them
 npm run posters  # redraws the catalog images (needs Playwright and a server on port 5180)
 npm run build
 ```
@@ -35,6 +36,7 @@ Every push to `main` publishes the page through GitHub Actions.
 - `k.into(name, shift)` in a builder: puts the shapes that follow into a named assembly and sets how far it moves when open. `src/kit/explode.js` does the moving.
 
 - `src/placards/catalog.js`: placard list, wording, colors and rule references.
+- `src/codes/catalog.js`: AAR car type codes, from Appendix I and N of the Umler manual. `src/codes/models.js` links them to the 3D models.
 - `src/placards/draw.js`: how a placard is drawn at each detail level, in millimeters.
 
 Train units are meters. The front points to +Z, the left side to +X, and Y zero is the top of the rail.
